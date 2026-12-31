@@ -1,5 +1,15 @@
 ## 2026-12-31
 
+追加 **0件**、掲載終了 2件、収録合計 487,959件
+
+
+### 取得できなかったデータ
+前回までのデータは残しています。公開ページの変更が原因なら `collector/sources.json` を直してください。
+
+- 港区: 403 Client Error: Forbidden for url: https://opendata.city.minato.tokyo.jp/dataset/food_business_all
+
+## 2026-12-31
+
 追加 **3件**、掲載終了 1件、収録合計 487,961件
 
 | データソース | 追加 | 最新の許可日 |
