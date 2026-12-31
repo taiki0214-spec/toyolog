@@ -25,7 +25,7 @@ main.addEventListener("click", async e => {
     else { await navigator.clipboard.writeText(to); Cocalero.toast("メールアドレスをコピーしました"); }
   } catch { Cocalero.toast("宛先を開けませんでした。ブラウザを最新版にして試してください。"); }
 });
-MAILS.menu = mail("コカレロ メニュー印刷の依頼", ["メニューの印刷をお願いします。", "", "■ 印刷内容", "メニュー番号：No.", "印刷サイズ：A4 / A3", "ラミネート：あり / なし", "ラミネートのふち：あり / なし（ラミネート時）", "部数：", "", "■ 納品先", "店名：", "郵便番号：〒", "住所：", "納品希望時間：午前中 / 14-16時 / 16-18時 / 18-20時 / 19-21時"]);
+MAILS.menu = mail("コカレロ メニュー印刷の依頼", ["メニューの印刷をお願いします。", "", "■ 印刷内容", "メニュー番号：No.", "メニュー価格：", "印刷サイズ：A4 / A3", "ラミネート：あり / なし", "ラミネートのふち：あり / なし（ラミネート時）", "部数：", "", "■ 納品先", "店名：", "郵便番号：〒", "住所：", "電話番号：", "納品希望時間：午前中 / 14-16時 / 16-18時 / 18-20時 / 19-21時"]);
 MAILS.tool = mail("コカレロ 備品協賛の依頼", ["備品の協賛について相談したいです。", "", "品番：SP-", "数量：", "店名：", "住所："]);
 
 const contacts = kind => `<section class="ct" aria-label="お問い合わせ先">
@@ -61,12 +61,12 @@ async function menu() {
   main.className = "v-menu coc";
   main.innerHTML = `<div class="ch">${logo("black")}<h1>メニューPDFダウンロード</h1></div>
     <ul class="mg">${MENUS.map(([t, s, z, f], i) => `<li><a href="${B}menu/menu-${two(i)}.pdf" download="${f}.pdf"><span class="th"><img src="${B}menu/${two(i)}.webp" alt="" width="560" height="792"><i>${i + 1}</i></span><b>${t}</b><small>${s}</small><span class="get">${DL}${z}のPDF</span></a></li>`).join("")}</ul>
-    <section class="how"><div class="hh"><h2>印刷から依頼したい場合</h2><p>PDFを使わずに、印刷したメニューをお店へお届けすることもできます。</p></div>
+    <section class="how"><div class="hh"><h2>印刷から依頼する方法</h2><p>印刷してお店へお届けすることもできます。</p></div>
       <div class="flow">
         <div class="st1"><h3><i>1</i>一覧からメニュー番号を選ぶ</h3><ol class="nums">${MENUS.map(([t], i) => `<li><img src="${B}menu/${two(i)}.webp" alt="" width="560" height="792" loading="lazy"><i>${i + 1}</i><span class="vh">${t}</span></li>`).join("")}</ol></div>
-        <div class="st2"><h3><i>2</i>下記を担当者へ伝える</h3><div class="need">
-          <div><h4>印刷内容</h4><dl><div><dt>メニュー番号</dt><dd>例）No.9</dd></div><div><dt>印刷サイズ</dt><dd>例）A4 ／ A3</dd></div><div><dt>ラミネート</dt><dd>あり ／ なし</dd></div><div><dt>ラミネートのふち</dt><dd>あり ／ なし（ラミネート時）</dd></div><div><dt>部数</dt><dd>例）5部</dd></div></dl></div>
-          <div><h4>納品先</h4><dl><div><dt>店名</dt><dd>例）コカレロバー 渋谷店</dd></div><div><dt>郵便番号</dt><dd>例）〒000-0000</dd></div><div><dt>住所</dt><dd>例）東京都○○区○○1-2-3</dd></div><div><dt>納品希望時間<small>ヤマト便</small></dt><dd class="slots"><span>午前中</span><span>14-16時</span><span>16-18時</span><span>18-20時</span><span>19-21時</span></dd></div></dl></div></div></div>
+        <div class="st2"><h3><i>2</i>下記を担当者へお伝えください</h3><div class="need">
+          <div><h4>印刷内容</h4><dl><div><dt>メニュー番号</dt><dd>例）No.9</dd></div><div><dt>メニュー価格</dt><dd>例）ALL ¥800-</dd></div><div><dt>印刷サイズ</dt><dd>例）A4 ／ A3</dd></div><div><dt>ラミネート</dt><dd>あり ／ なし</dd></div><div><dt>ラミネートのふち</dt><dd>あり ／ なし（ラミネート時）</dd></div><div><dt>部数</dt><dd>例）5部</dd></div></dl></div>
+          <div><h4>納品先</h4><dl><div><dt>店名</dt><dd>例）コカレロバー 渋谷店</dd></div><div><dt>郵便番号</dt><dd>例）〒000-0000</dd></div><div><dt>住所</dt><dd>例）東京都○○区○○1-2-3</dd></div><div><dt>電話番号</dt><dd>例）00-0000-0000</dd></div><div><dt>納品希望時間<small>ヤマト便</small></dt><dd class="slots"><span>午前中</span><span>14-16時</span><span>16-18時</span><span>18-20時</span><span>19-21時</span></dd></div></dl></div></div></div>
       </div>
       <div class="lams"><h3>ラミネート仕様の見かた</h3><ul>${lam("no", "なし", "用紙のみ")}${lam("rim", "あり・ふちあり", "周囲に透明の余白")}${lam("cut", "あり・ふちなし", "用紙の端でカット")}</ul></div>
       <div class="send"><p><b>オリジナルのメニューやポスターも承ります。</b>詳しくは担当までお問い合わせください。</p><button class="btn go" data-mail="menu">依頼メールを作成</button></div></section>
