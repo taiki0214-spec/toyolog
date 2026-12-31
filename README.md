@@ -13,6 +13,8 @@
 | 全国の補完データ（厚生労働省）を更新する | Actions →「データ更新と公開」→ Run workflow で「厚生労働省の全国データも取り直す」にチェック。月1回、上旬が目安 |
 | Google マップで表示する | Settings → Secrets and variables → Actions → Variables に `GOOGLE_MAPS_API_KEY` を追加し、上の手順で公開し直す |
 | 自治体を追加する | `collector/sources.json` に1行足す（下の表を参照） |
+| 提案書を差し替える | `site/cocalero/202612_Cocalero_ON.pdf` とページ画像 `site/cocalero/proposal/` を入れ替え、目次は `site/cocalero.js` の `TOC` を直す |
+| メニューPDF・商品一覧を直す | `site/cocalero/menu/`、`site/cocalero/products.json` を編集する |
 | 更新の記録を見る | `UPDATES.md` またはサイトのダッシュボード |
 
 Google マップのキーは [Google Cloud](https://console.cloud.google.com/google/maps-apis) で発行します。「Maps JavaScript API」だけを許可し、「ウェブサイトの制限」に `https://taiki0214-spec.github.io/*` を設定してください。キーがない間は国土地理院の地図で表示します。
@@ -25,6 +27,7 @@ collector/readers.py     取得と、自治体ごとに違う列名の読み替�
 collector/normalize.py   日付・電話・住所の表記統一、業態の推定
 collector/collect.py     名寄せ、情報の補完、系列店の抽出、差分検出、JSON出力
 collector/publish.py     gh-pages ブランチへの公開
+site/cocalero.js         提案書・メニュー・備品協賛依頼のページ（素材は site/cocalero/）
 site/                    画面（ビルド不要の HTML / CSS / JavaScript）
 ```
 

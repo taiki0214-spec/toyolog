@@ -49,7 +49,7 @@ function qs() {
 }
 const link = v => `#/${v}?${qs()}`;
 const syncURL = () => { history.replaceState(null, "", link(view)); navLinks(); };
-const navLinks = () => $$("[data-nav]").forEach(a => { const v = a.dataset.nav; a.href = v === "home" ? "#/" : link(v); v === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+const navLinks = () => $$("[data-nav]").forEach(a => { const v = a.dataset.nav; if (v === "list" || v === "map") a.href = link(v); v === view || (v === "coca" && Cocalero.pages[view]) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
 
 /* ---------- データ ---------- */
 const areaName = c => areaMap[c]?.n || "";
@@ -316,7 +316,7 @@ async function homeView() {
       <p>自治体が公開する食品営業許可のデータを毎週集め、酒販店の新規開拓に使えるリストに整えています。</p>
       <form id="go"><label class="fld"><span>都道府県</span><select name="p"><option value="">全国</option>${prefs().map(([c, n]) => `<option value="${c}"${c === "13" ? " selected" : ""}>${n}</option>`).join("")}</select></label><label class="fld"><span>市区町村</span><select name="a"></select></label><button class="btn pri">リストを開く</button></form>
       <dl class="facts"><div><dt>収録店舗</dt><dd>${num(idx.total)}</dd></div><div><dt>市区町村</dt><dd>${num(idx.areas.length)}</dd></div><div><dt>電話番号あり</dt><dd>${num(idx.tel)}</dd></div><div><dt>営業者名あり</dt><dd>${num(idx.corp)}</dd></div></dl></div>
-    <figure class="jp"><div class="tiles" id="tiles">${Object.entries(GRID).map(([c, [x, y]]) => `<a href="#/list?p=${c}&per=3m" data-c="${c}" style="grid-column:${x + 1};grid-row:${y + 1}"><i></i><span>${esc((by[c]?.n || "").replace(/[都府県]$/, "") || "―")}</span></a>`).join("")}</div><figcaption id="tcap">色の高さは直近3か月の許可件数。県を選ぶとリストが開きます。</figcaption></figure></section>
+    <figure class="jp"><div class="tiles" id="tiles"><img class="bomb" src="cocabomb.webp" alt="" width="1100" height="718">${Object.entries(GRID).map(([c, [x, y]]) => `<a href="#/list?p=${c}&per=3m" data-c="${c}" style="grid-column:${x + 1};grid-row:${y + 1}"><i></i><span>${esc((by[c]?.n || "").replace(/[都府県]$/, "") || "―")}</span></a>`).join("")}</div><figcaption id="tcap">色の高さは直近3か月の許可件数。県を選ぶとリストが開きます。</figcaption></figure></section>
     <section class="blk"><div class="bh"><h2>データを直接集めている自治体</h2><p>${direct.length}のデータソース。更新日は公開元の実績にもとづく目安です。</p></div>
       <div class="scr"><table class="src"><thead><tr><th>自治体</th><th>更新の目安</th><th>最新の許可日</th><th class="r">収録店舗</th><th>電話番号</th><th>営業者名</th><th>取得状況</th><th>公開元</th></tr></thead><tbody>${direct.map(s => { const c = cover(s); return `<tr><td><a href="${go(s)}">${esc(s.name)}</a></td><td>${esc(s.cycle)}</td><td class="n">${ymd(s.latest) || "―"}</td><td class="r n">${num(s.count)}</td><td class="mt">${meter(c.tel)}</td><td class="mt">${meter(c.corp)}</td><td>${s.ok ? (s.error ? '<span class="st some">一部取得</span>' : '<span class="st ok">取得済み</span>') : `<span class="st ng" title="${esc(s.error)}">前回のデータ</span>`}</td><td><a href="${esc(s.page)}" target="_blank" rel="noopener">開く</a> <small>${esc(s.license)}</small></td></tr>`; }).join("")}</tbody></table></div></section>
     <section class="blk nat"><div class="bh"><h2>全国の補完データ</h2><p>厚生労働省の食品衛生申請等システムから、${num(idx.areas.length)}市区町村分を取り込んでいます（${ym(nat?.asof)}末時点）。電子申請のうち掲載に同意した店だけが対象です。上の自治体の店にも、業態・電話番号・法人番号をここから補っています。</p></div>
@@ -339,14 +339,16 @@ async function homeView() {
 
 /* ---------- 起動 ---------- */
 async function routeTo() {
-  const v = readURL(); view = ["list", "map"].includes(v) ? v : "home";
+  const v = readURL(); view = ["list", "map"].includes(v) || Cocalero.pages[v] ? v : "home"; const coca = Cocalero.pages[view]; Cocalero.leave();
   if ($("#dlg").open) $("#dlg").close();
   closeSheet(); sel.clear(); page = 0; seq++; if (view !== "map") { smap?.destroy(); smap = null; }
-  document.body.dataset.view = view; if (view !== "home") syncURL(); else navLinks();
-  document.title = { home: "ToyoLog 飲食店の新規開拓リスト", list: "リスト | ToyoLog", map: "地図 | ToyoLog" }[view];
-  if (view === "home") scrollTo(0, 0);
+  document.body.dataset.view = view; if (view === "list" || view === "map") syncURL(); else navLinks();
+  document.title = coca ? `${coca[0]} | ToyoLog` : { home: "ToyoLog 飲食店の新規開拓リスト", list: "リスト | ToyoLog", map: "地図 | ToyoLog" }[view];
+  if (view === "home" || coca) scrollTo(0, 0);
+  if (coca) return coca[1]();
   await ({ home: homeView, list: listView, map: mapView }[view])();
 }
+Cocalero.toast = toast;
 addEventListener("hashchange", routeTo);
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("#dlg").open) closeSheet(); });
 addEventListener("gmapfail", () => { if (view === "map") { toast("Googleマップのキーを確認してください。国土地理院の地図で表示します。"); mapView(); } });
