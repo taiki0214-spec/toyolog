@@ -1,0 +1,79 @@
+name: データ更新と公開
+
+on:
+  schedule:
+    - cron: "17 19 * * 1" # 毎週火曜 4:17 (日本時間)
+  workflow_dispatch:
+    inputs:
+      collect:
+        description: データも集め直す（外すと画面だけ公開し直す）
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths: ["site/**"]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      COLLECT: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.collect) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 公開中のデータを取得
+        run: git clone --depth 1 --branch gh-pages "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" prev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt && python -m pytest -q tests
+      - name: 自治体データを収集
+        id: collect
+        if: env.COLLECT == 'true'
+        run: |
+          sudo apt-get install -y -q poppler-utils
+          python collector/collect.py --out dist/data --prev prev/data --summary "$RUNNER_TEMP/summary.md"
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: 公開
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ vars.GOOGLE_MAPS_API_KEY }}
+        run: python collector/publish.py "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+      - name: 更新の記録を残す
+        if: env.COLLECT == 'true'
+        run: |
+          # 定期実行はリポジトリに60日動きがないと止まるため、記録のコミットで止まらないようにする
+          D=$(TZ=Asia/Tokyo date '+%Y-%m-%d')
+          touch UPDATES.md
+          { echo "## $D"; echo; cat "$RUNNER_TEMP/summary.md"; echo; head -c 200000 UPDATES.md; } > "$RUNNER_TEMP/updates.md"
+          cp "$RUNNER_TEMP/updates.md" UPDATES.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add UPDATES.md
+          git commit -q -m "データ更新の記録 $D"
+          git pull -q --rebase
+          git push -q
+      - name: 管理者へ通知
+        if: steps.collect.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          ADDED: ${{ steps.collect.outputs.added }}
+        run: |
+          { cat "$RUNNER_TEMP/summary.md"; echo; echo "サイト: https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/"; echo; echo "@$OWNER"; } > "$RUNNER_TEMP/body.md"
+          gh issue create --title "データを更新しました（追加 ${ADDED}件） $(TZ=Asia/Tokyo date '+%Y-%m-%d')" --body-file "$RUNNER_TEMP/body.md" --assignee "$OWNER"
+      - name: 失敗を管理者へ通知
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: gh issue create --title "データ更新に失敗しました $(TZ=Asia/Tokyo date '+%Y-%m-%d')" --assignee "$OWNER" --body "公開中のサイトは前回のデータのままの可能性があります。原因は実行ログを確認してください。 $RUN @$OWNER"

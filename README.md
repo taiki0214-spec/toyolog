@@ -1,0 +1,59 @@
+# ToyoLog
+
+酒販店の営業スタッフ向けに、自治体の食品営業許可オープンデータから飲食店のアタックリストを作るサイトです。
+
+- サイト: https://taiki0214-spec.github.io/toyolog/
+- 更新: 毎週火曜の早朝に自動で収集し、差分があれば管理者へ GitHub の Issue で通知します（登録メールにも届きます）。
+
+## 管理者の操作
+
+| したいこと | 方法 |
+|---|---|
+| 今すぐデータを更新する | Actions →「データ更新と公開」→ Run workflow |
+| Google マップで表示する | Settings → Secrets and variables → Actions → Variables に `GOOGLE_MAPS_API_KEY` を追加し、上の手順で公開し直す |
+| 自治体を追加する | `collector/sources.json` に1行足す（下の表を参照） |
+| 更新の記録を見る | `UPDATES.md` またはサイトのダッシュボード |
+
+Google マップのキーは [Google Cloud](https://console.cloud.google.com/google/maps-apis) で発行します。「Maps JavaScript API」だけを許可し、「ウェブサイトの制限」に `https://taiki0214-spec.github.io/*` を設定してください。キーがない間は国土地理院の地図で表示します。
+
+## しくみ
+
+```
+collector/sources.json   データソースの一覧
+collector/readers.py     取得と、自治体ごとに違う列名の読み替え（CSV / Excel / PDF）
+collector/normalize.py   日付・電話・住所の表記統一、業態の推定
+collector/collect.py     名寄せ、情報の補完、系列店の抽出、差分検出、JSON出力
+collector/publish.py     gh-pages ブランチへの公開
+site/                    画面（ビルド不要の HTML / CSS / JavaScript）
+```
+
+### sources.json の項目
+
+| 項目 | 内容 |
+|---|---|
+| `area` | 市区町村コード5桁。都道府県のデータは2桁 |
+| `type` | `ckan`（BODIKなどのカタログ）、`page`（ページ内のリンクを探す）、`url`（固定URL）、`shinjuku`（新宿区PDF）、`i2fas`（厚労省） |
+| `match` / `exclude` | ファイル名で対象を選ぶ正規表現 |
+| `closed` | 廃業一覧のファイル名。一致した店をリストから外す |
+| `mode` | `full` は毎回全件が公開されるデータ。`append` は月別などのデータで、過去に取り込んだ分を残す |
+
+### 情報の補い方
+
+- **業態**: 公開データの業態欄を優先し、なければ店名、同じブランドの他店、同じ営業者の他店の順に推定します。推定には画面とファイルに「推定」と表示します。
+- **電話・法人番号・座標**: 自治体のデータが空欄なら、厚労省データの同じ店から補います。
+- **系列店**: 法人名と法人番号が同じ店舗をまとめます。
+- **市外局番**: 省略されている場合、同じ市区町村で7割以上を占める局番を補います。
+
+### 動作確認
+
+```bash
+pip install -r requirements.txt
+python -m pytest -q tests
+python collector/collect.py --out dist/data --only minato,nagoya --geocode 0
+```
+
+新宿区の PDF には `pdftotext`（poppler-utils）が必要です。
+
+## データの出典
+
+各自治体と厚生労働省「食品衛生申請等システム」の公開データを加工して作成しています。出典ページとライセンスはサイトのダッシュボードに一覧があります。住所の座標は [Geolonia 住所データ](https://github.com/geolonia/japanese-addresses)（CC BY 4.0）と国土地理院の住所検索を利用しています。
