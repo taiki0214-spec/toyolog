@@ -70,12 +70,12 @@ async function menu() {
       </div>
       <div class="lams"><h3>ラミネート仕様の見かた</h3><ul>${lam("no", "なし", "用紙のみ")}${lam("rim", "あり・ふちあり", "周囲に透明の余白")}${lam("cut", "あり・ふちなし", "用紙の端でカット")}</ul></div>
       <div class="send"><p><b>オリジナルのメニューやポスターも承ります。</b>詳しくは担当までお問い合わせください。</p><button class="btn go" data-mail="menu">依頼メールを作成</button></div></section>
-    <section class="pl"><div class="ch">${logo("black")}<h2>商品一覧</h2><label class="find"><span class="vh">商品を絞り込む</span><input id="pq" type="search" placeholder="品名・容量・コードで絞り込む"></label></div><div id="pt"></div><p class="pn">小売単価は2026年末時点です。コードを押すとコピーできます。</p></section>
+    <section class="pl"><div class="ch">${logo("black")}<h2>商品一覧</h2><label class="find"><span class="vh">商品を絞り込む</span><input id="pq" type="search" placeholder="品名・容量・コードで絞り込む"></label></div><div id="pt"></div><p class="pn"><b>未登録の商品は商品部までお問い合わせください。</b><br>小売単価は2026年末時点です。コードを押すとコピーできます。</p></section>
     ${contacts("menu")}`;
   let items;
   try { const r = await fetch(B + "products.json", { cache: "no-cache" }); if (!r.ok) throw 0; items = await r.json(); } catch { const e = $("#pt"); if (e) e.innerHTML = '<p class="none">商品一覧を読み込めませんでした。ページを再読み込みしてください。</p>'; return; }
   const box = $("#pt"), q = $("#pq"); if (!box) return;
-  const code = (v, l) => `<td class="cd" data-l="${l}">${v ? `<button data-copy="${v}" title="コピー">${v}</button>` : '<span class="none">―</span>'}</td>`;
+  const code = (v, l) => `<td class="cd" data-l="${l}">${v ? `<button data-copy="${v}" title="コピー">${v}</button>` : '<span class="none">未登録</span>'}</td>`;
   const draw = () => {
     const w = q.value.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
     const v = items.filter(x => w.every(k => [x.brand, x.name, x.size, x.jan, x.kokubu, x.kakuyasu].join(" ").toLowerCase().includes(k)));
