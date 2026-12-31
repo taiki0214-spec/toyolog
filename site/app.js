@@ -154,7 +154,7 @@ function filterHTML() {
   const rad = (k, list) => `<div class="seg" role="radiogroup">${list.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"${f[k] === v ? " checked" : ""}><span>${t}</span></label>`).join("")}</div>`;
   return `<form id="flt" class="flt" autocomplete="off">
     <fieldset><legend>地域</legend>
-      <label class="fld"><span>都道府県</span><select name="p"><option value="">全国</option>${prefs().map(([c, n]) => `<option value="${c}"${f.p === c ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label class="fld"><span>都道府県</span><select name="p" class="per"><option value="">全国</option>${prefs().map(([c, n]) => `<option value="${c}"${f.p === c ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       ${f.p ? `<div class="fld"><span>市区町村（複数選択できます）</span><details class="ms"><summary><span class="vh">市区町村</span><b class="msv">${areaLabel()}</b></summary><div class="ms-p">
         <input type="search" data-msq placeholder="市区町村名で探す" aria-label="市区町村名で探す">
         <div class="ms-l"><label class="ms-all"><input type="checkbox" name="areaall"${f.a.length ? "" : " checked"}>県内すべて</label>${opts.map(a => `<label data-n="${esc(a.n)}"><input type="checkbox" name="area" value="${a.c}"${f.a.includes(a.c) ? " checked" : ""}><span>${esc(a.n)}</span><i>${num(a.t)}</i></label>`).join("")}</div>
