@@ -1,17 +1,17 @@
 [
- {"id": "minato", "name": "港区", "area": "13103", "type": "ckan", "host": "opendata.city.minato.tokyo.jp", "dataset": "food_business_all", "page": "https://opendata.city.minato.tokyo.jp/dataset/food_business_all", "license": "CC BY 4.0", "mode": "full", "cycle": "毎月20日前後"},
+ {"id": "minato", "name": "港区", "area": "13103", "type": "page", "page": "https://opendata.city.minato.tokyo.jp/dataset/food_business_all", "license": "CC BY 4.0", "mode": "full", "cycle": "毎月20日前後"},
  {"id": "shinjuku", "name": "新宿区", "area": "13104", "type": "shinjuku", "page": "https://www.city.shinjuku.lg.jp/kenkou/eisei04.html", "license": "新宿区ウェブサイト掲載情報", "mode": "append", "cycle": "毎月10日前後"},
  {"id": "chuo", "name": "中央区", "area": "13102", "type": "page", "page": "https://www.city.chuo.lg.jp/kusei/gaiyou/toukeidate/opendata.html", "match": "食品等営業許可", "license": "CC BY 4.0", "mode": "full", "cycle": "不定期"},
  {"id": "taito", "name": "台東区", "area": "13106", "type": "page", "page": "https://www.city.taito.lg.jp/kenkohukusi/kenkokikikanrieisei/food/syokuhin-sisetu/index.html", "match": "業種順", "license": "CC BY 4.0", "mode": "append", "cycle": "毎月中旬"},
  {"id": "shinagawa", "name": "品川区", "area": "13109", "type": "page", "page": "https://www.city.shinagawa.tokyo.jp/PC/kenkou/kenkou-eisei/kenkou-eisei-syokuhin/opendate.html", "match": "許可施設一覧", "license": "CC BY 4.0", "mode": "append", "cycle": "毎月中旬"},
  {"id": "meguro", "name": "目黒区", "area": "13110", "type": "ckan", "host": "catalog.data.metro.tokyo.lg.jp", "dataset": "t131105d0000000236", "match": "新規", "exclude": "廃業", "closed": "廃業", "page": "https://catalog.data.metro.tokyo.lg.jp/dataset/t131105d0000000236", "license": "CC BY 4.0", "mode": "append", "cycle": "毎月10日前後"},
  {"id": "setagaya", "name": "世田谷区", "area": "13112", "type": "page", "page": "https://www.city.setagaya.lg.jp/02245/online_tetsuzuki/3246.html", "match": "許可施設一覧", "license": "CC BY 4.0", "mode": "append", "cycle": "毎月中旬"},
- {"id": "sapporo", "name": "札幌市", "area": "01100", "type": "ckan", "host": "ckan.pf-sapporo.jp", "dataset": "be44af14-f135-41b9-acca-08e215d8a540", "page": "https://ckan.pf-sapporo.jp/dataset/be44af14-f135-41b9-acca-08e215d8a540", "license": "CC BY 4.0", "mode": "append", "cycle": "毎月"},
+ {"id": "sapporo", "name": "札幌市", "area": "01100", "type": "page", "page": "https://ckan.pf-sapporo.jp/dataset/be44af14-f135-41b9-acca-08e215d8a540", "license": "CC BY 4.0", "mode": "append", "cycle": "毎月"},
  {"id": "maebashi", "name": "前橋市", "area": "10201", "type": "ckan", "dataset": "102016_eiseikensa01", "license": "CC BY 4.0", "mode": "full", "cycle": "四半期ごと"},
  {"id": "funabashi", "name": "船橋市", "area": "12204", "type": "ckan", "dataset": "122041_shokuhineigyoukyokasisetu", "license": "CC BY 4.0", "mode": "full", "cycle": "毎月"},
  {"id": "kawasaki", "name": "川崎市", "area": "14130", "type": "page", "page": "https://www.city.kawasaki.jp/350/page/0000093741.html", "match": "令和", "license": "CC BY 4.0", "mode": "append", "cycle": "毎月上旬"},
  {"id": "yokosuka", "name": "横須賀市", "area": "14201", "type": "ckan", "dataset": "142018_00_18_syokuhin_all", "license": "CC BY 4.0", "mode": "full", "cycle": "毎月中旬"},
- {"id": "kanagawa", "name": "神奈川県(県所管域)", "area": "14", "type": "ckan", "host": "catalog.opendata.pref.kanagawa.jp", "dataset": "7d06a2ad1602a6c3b090af5718505c0e", "page": "https://catalog.opendata.pref.kanagawa.jp/dataset/7d06a2ad1602a6c3b090af5718505c0e", "license": "CC BY 4.0", "mode": "append", "cycle": "毎月上旬"},
+ {"id": "kanagawa", "name": "神奈川県(県所管域)", "area": "14", "type": "page", "page": "https://catalog.opendata.pref.kanagawa.jp/dataset/7d06a2ad1602a6c3b090af5718505c0e", "license": "CC BY 4.0", "mode": "append", "cycle": "毎月上旬"},
  {"id": "shizuoka", "name": "静岡市", "area": "22100", "type": "ckan", "dataset": "221007_shokuhin20151023-001", "license": "CC BY", "mode": "full", "cycle": "不定期"},
  {"id": "nagoya", "name": "名古屋市", "area": "23100", "type": "ckan", "dataset": "231002_1304020000_01", "license": "CC BY 4.0", "mode": "append", "cycle": "毎月中旬", "kind": "新規"},
  {"id": "okazaki", "name": "岡崎市", "area": "23202", "type": "ckan", "dataset": "232025_food_business_all", "license": "CC BY 4.0", "mode": "full", "cycle": "毎月上旬"},
@@ -34,5 +34,5 @@
  {"id": "okinawa", "name": "沖縄県(那覇市を除く)", "area": "47", "type": "ckan", "dataset": "470007_syokuhin", "match": "2026年", "license": "CC BY 4.0", "mode": "append", "cycle": "年1回"},
  {"id": "okinawa_new", "name": "沖縄県 月別新規", "area": "47", "type": "ckan", "dataset": "470007_shokuhin_2", "license": "CC BY 4.0", "mode": "append", "cycle": "毎月中旬", "kind": "新規"},
  {"id": "naha", "name": "那覇市", "area": "47201", "type": "ckan", "dataset": "shinki_syokuhin", "license": "CC BY 4.0", "mode": "append", "cycle": "毎月中旬", "kind": "新規"},
- {"id": "i2fas", "name": "厚生労働省 食品衛生申請等システム(全国)", "area": "", "type": "i2fas", "page": "https://i2fas.mhlw.go.jp/faspub/IO_S010303.do?method=a_menu_o01Action", "license": "PDL1.0", "mode": "full", "cycle": "毎月上旬"}
+ {"id": "i2fas", "name": "厚生労働省 食品衛生申請等システム(全国)", "area": "", "type": "i2fas", "manual": true, "page": "https://i2fas.mhlw.go.jp/faspub/IO_S010303.do?method=a_menu_o01Action", "license": "PDL1.0", "mode": "full", "cycle": "毎月（管理者が取得）"}
 ]

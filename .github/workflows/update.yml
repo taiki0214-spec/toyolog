@@ -9,6 +9,10 @@ on:
         description: データも集め直す（外すと画面だけ公開し直す）
         type: boolean
         default: true
+      mhlw:
+        description: 厚生労働省の全国データも取り直す（月1回が目安）
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["site/**"]
@@ -41,7 +45,7 @@ jobs:
         if: env.COLLECT == 'true'
         run: |
           sudo apt-get install -y -q poppler-utils
-          python collector/collect.py --out dist/data --prev prev/data --summary "$RUNNER_TEMP/summary.md"
+          python collector/collect.py --out dist/data --prev prev/data --summary "$RUNNER_TEMP/summary.md" ${{ inputs.mhlw && '--manual' || '' }}
           cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - name: 公開
         env:

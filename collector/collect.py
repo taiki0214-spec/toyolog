@@ -23,6 +23,7 @@ warnings.filterwarnings("ignore", module="openpyxl")
 HERE = os.path.dirname(os.path.abspath(__file__))
 JST = dt.timezone(dt.timedelta(hours=9))
 NOW = dt.datetime.now(JST)
+SKIP = "手動取得のみ"
 HIDDEN = ("移動・臨時", "給食・社食", "コンビニ・物販")
 TODAY = NOW.date().isoformat()
 
@@ -270,6 +271,7 @@ def main():
     ap.add_argument("--prev", default="")
     ap.add_argument("--only", default="")
     ap.add_argument("--geocode", type=int, default=1500)
+    ap.add_argument("--manual", action="store_true", help="自動巡回を断っている公開元(厚労省)も取り直す。管理者が手動で実行するときだけ使う")
     ap.add_argument("--summary", default="")
     a = ap.parse_args()
     geo = Geo()
@@ -288,13 +290,15 @@ def main():
         prev_by_src[r["s"]].append(r)
 
     # 1. 取得
-    status, by_src, closed_keys = {}, {}, set()
+    status, by_src, closed_keys, skipped = {}, {}, set(), set()
 
     def run(src):
         t = time.time()
         if only and src["id"] not in only:
             return src, None, [], [], [], "今回は対象外"
         try:
+            if src.get("manual") and not a.manual and prev_by_src[src["id"]]:
+                return src, None, [], [], [], SKIP
             if src["type"] == "i2fas":
                 parts, asof, errs = readers.fetch_i2fas(src)
                 out = []
@@ -308,7 +312,7 @@ def main():
             if not recs and not known:
                 raise ValueError("飲食店の行を読み取れません(列構成が変わった可能性)")
             cl = [r for r in (to_record(x, src, geo) for x in closed) if r]
-            if src["type"] == "shinjuku":
+            if src["mode"] == "append" and src["type"] in ("shinjuku", "ckan"):
                 files = known + files
             return src, recs, cl, files, errs, ""
         except Exception as e:  # noqa: BLE001
@@ -322,8 +326,11 @@ def main():
             by_src[src["id"]] = (recs or []) + keep
             for r in closed:
                 closed_keys.add((r["area"], r["ak"], r["nk"], r["d"]))
-            status[src["id"]] = {"ok": recs is not None, "error": fail or "; ".join(errs)[:300], "files": files if src["type"] == "shinjuku" else [], "asof": files[0] if src["type"] == "i2fas" and files else ""}
-            if fail:
+            status[src["id"]] = {"ok": recs is not None, "error": fail or "; ".join(errs)[:300], "files": files if src["mode"] == "append" and src["type"] in ("shinjuku", "ckan") else [], "asof": files[0] if src["type"] == "i2fas" and files else ""}
+            if fail == SKIP:
+                status[src["id"]] = {k: prev_src[src["id"]][k] for k in ("ok", "error", "files", "asof")}
+                skipped.add(src["id"])
+            elif fail:
                 status[src["id"]]["files"] = prev_src.get(src["id"], {}).get("files", [])
 
     raw_max = {k: [{"d": r["d"]} for r in v] for k, v in by_src.items()}
@@ -356,6 +363,17 @@ def main():
         while r["id"] in seen:
             r["id"] = hashlib.md5((r["id"] + "x").encode()).hexdigest()[:10]
         seen.add(r["id"])
+        old = prev.get(r["id"]) if skipped else None
+        if old:  # 今回取り直していないデータから補っていた項目を引き継ぐ
+            for k in ("t", "c", "hn", "ca", "rp", "y"):
+                r[k] = r[k] or old[k]
+            if old["d"] > r["d"]:
+                for k in ("d", "e", "k", "f"):
+                    r[k] = old[k]
+            if not r["la"] and old["la"]:
+                r["la"], r["ln"], r["gl"] = old["la"], old["ln"], old["gl"]
+            if old["y"] and r["gb"] != 1 and old["gb"] == 1:
+                r["g"], r["gb"] = old["g"], 1
 
     # 3. 出力
     row = lambda r: [r[f] if r[f] is not None else "" for f in FIELDS]  # noqa: E731
@@ -396,7 +414,7 @@ def main():
         st = status[s["id"]]
         slist.append({k: s[k] for k in ("id", "name", "area", "license", "cycle", "mode")} | {
             "page": s.get("page") or f"https://data.bodik.jp/dataset/{s['dataset']}", "count": count[s["id"]], "latest": src_max.get(s["id"], ""),
-            "added": added[s["id"]], "checked": NOW.isoformat(timespec="minutes") if st["ok"] else prev_src.get(s["id"], {}).get("checked", ""), **st})
+            "added": added[s["id"]], "checked": NOW.isoformat(timespec="minutes") if st["ok"] and s["id"] not in skipped else prev_src.get(s["id"], {}).get("checked", ""), **st})
     total_added = sum(added.values())
     removed = len(set(prev) - seen)
     log = {"at": NOW.isoformat(timespec="minutes"), "total": len(recs), "added": total_added if prev else len(recs), "removed": removed,
@@ -412,7 +430,7 @@ def main():
     lines = [f"追加 **{total_added:,}件**、掲載終了 {removed:,}件、収録合計 {len(recs):,}件", ""]
     if added:
         lines += ["| データソース | 追加 | 最新の許可日 |", "|---|---:|---|"] + [f"| {names[k]} | {v:,} | {src_max.get(k, '')} |" for k, v in added.most_common()]
-    bad = [s for s in sources if status[s["id"]]["error"] and status[s["id"]]["error"] != "今回は対象外"]
+    bad = [s for s in sources if s["id"] not in skipped and status[s["id"]]["error"] and status[s["id"]]["error"] != "今回は対象外"]
     if bad:
         lines += ["", "### 取得できなかったデータ", "前回までのデータは残しています。公開ページの変更が原因なら `collector/sources.json` を直してください。", ""] + [f"- {s['name']}: {status[s['id']]['error']}" for s in bad]
     if a.summary:

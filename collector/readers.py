@@ -5,6 +5,7 @@ import io
 import re
 import subprocess
 import tempfile
+import threading
 import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -18,8 +19,23 @@ S = requests.Session()
 S.headers["User-Agent"] = "Mozilla/5.0 (compatible; ToyoLogBot/1.0)"
 
 
+# 公開元の robots.txt にある間隔(秒)。書かれていないサイトも1秒空ける
+DELAY = {"data.bodik.jp": 2, "opendata.city.minato.tokyo.jp": 10, "ckan.pf-sapporo.jp": 10, "catalog.opendata.pref.kanagawa.jp": 10}
+_next, _lock = {}, threading.Lock()
+
+
+def wait_turn(url):
+    """同じサイトへのアクセス間隔を守る。"""
+    host = urllib.parse.urlsplit(url).netloc
+    with _lock:
+        at = max(time.time(), _next.get(host, 0))
+        _next[host] = at + DELAY.get(host, 1)
+    time.sleep(max(0, at - time.time()))
+
+
 def get(url, tries=3):
     for i in range(tries):
+        wait_turn(url)
         try:
             r = S.get(url, timeout=(15, 90))
             if r.status_code < 500 and r.status_code != 429:
@@ -150,6 +166,7 @@ def links_ckan(src):
 
 
 def links_page(src, ext=r"\.(csv|xlsx)$"):
+    wait_turn(src["page"])
     r = S.get(src["page"], timeout=60)
     r.raise_for_status()
     t = r.content.decode(r.apparent_encoding or "utf-8", "replace")
@@ -213,8 +230,12 @@ def fetch(src, known=()):
     closed_l = pick(links, src["closed"]) if src.get("closed") else []
     if not use and src["type"] != "shinjuku":
         raise ValueError("対象ファイルが見つかりません(ページ構成が変わった可能性)")
+    if src["type"] == "ckan" and src["mode"] == "append":  # 月別ファイルは、更新日が変わったものだけ取り直す
+        use = [l for l in use if not l[2] or f"{l[1]}|{l[2]}" not in known]
+        if not use and not closed_l:
+            return [], [], [], []
     parse = read_shinjuku if src["type"] == "shinjuku" else parse_table
-    recs, closed, errs, missing = [], [], [], 0
+    recs, closed, errs, missing, got = [], [], [], 0, []
 
     def one(l):
         try:
@@ -224,16 +245,18 @@ def fetch(src, known=()):
     with ThreadPoolExecutor(3) as ex:
         for l, r in zip(use, ex.map(one, use)):
             if isinstance(r, requests.HTTPError) and len(use) > 1 and "404" in str(r):
+                got.append(l)
                 missing += 1  # 公開元が古いファイルだけ消した状態。残りのファイルで続ける
             elif isinstance(r, Exception):
                 errs.append(f"{l[0][:40]}: {r}")
             else:
+                got.append(l)
                 recs += r
         for l, r in zip(closed_l, ex.map(one, closed_l)):
             closed += [] if isinstance(r, Exception) else r
     if use and len(errs) + missing == len(use):
         raise ValueError(errs[0] if errs else "公開ファイルがすべて404になっています")
-    return recs, closed, [l[1] for l in use], errs
+    return recs, closed, [l[1] if src["type"] == "shinjuku" else f"{l[1]}|{l[2]}" for l in got], errs
 
 
 def fetch_i2fas(src):

@@ -10,6 +10,7 @@
 | したいこと | 方法 |
 |---|---|
 | 今すぐデータを更新する | Actions →「データ更新と公開」→ Run workflow |
+| 全国の補完データ（厚生労働省）を更新する | Actions →「データ更新と公開」→ Run workflow で「厚生労働省の全国データも取り直す」にチェック。月1回、上旬が目安 |
 | Google マップで表示する | Settings → Secrets and variables → Actions → Variables に `GOOGLE_MAPS_API_KEY` を追加し、上の手順で公開し直す |
 | 自治体を追加する | `collector/sources.json` に1行足す（下の表を参照） |
 | 更新の記録を見る | `UPDATES.md` またはサイトのダッシュボード |
@@ -53,6 +54,12 @@ python collector/collect.py --out dist/data --only minato,nagoya --geocode 0
 ```
 
 新宿区の PDF には `pdftotext`（poppler-utils）が必要です。
+
+### 公開元への配慮
+
+- アクセス間隔と取得先は各サイトの robots.txt に合わせています（`readers.py` の `DELAY`）。
+- 厚生労働省のサイトは該当ページの自動巡回を断っているため、毎週の自動更新では取得しません。管理者が手動で実行したときだけ取り直します。
+- 自治体を追加するときは、先に robots.txt と利用規約を確認してください。
 
 ## データの出典
 
