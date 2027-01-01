@@ -2,8 +2,8 @@
 (() => {
 "use strict";
 const ADMIN = "a99adaebec5617f343f035b7ea1205c4e5d14c5bb4d304598c4703978c5106c6"; // 管理者メールアドレスの照合値。firestore.rules と同じ値にする。
-// 個人用のアドレス。firestore.rules の一覧と同じ内容にする（tests/test_account.py で確認）。
-const PERSONAL = ["gmail.com", "googlemail.com", "yahoo.co.jp", "yahoo.ne.jp", "ymail.ne.jp", "yahoo.com", "ymail.com", "outlook.com", "outlook.jp", "hotmail.com", "hotmail.co.jp", "live.jp", "live.com", "msn.com", "icloud.com", "me.com", "mac.com", "docomo.ne.jp", "ezweb.ne.jp", "au.com", "softbank.ne.jp", "i.softbank.jp", "vodafone.ne.jp", "ymobile.ne.jp", "ymobile1.ne.jp", "disney.ne.jp", "willcom.com", "uqmobile.jp", "mineo.jp", "rakumail.jp", "proton.me", "protonmail.com", "aol.com", "gmx.com", "mail.com", "excite.co.jp", "goo.ne.jp", "qq.com", "163.com", "naver.com", "mailinator.com"];
+// 登録できる会社のドメイン（完全一致）。firestore.rules の一覧と同じ内容にする（tests/test_account.py で確認）。
+const ALLOWED = ["kakuyasu.co.jp", "intrepid-spirits.com", "kpost.kokubu.co.jp"];
 const CFG = window.TOYOLOG_ACCOUNT || {}, on = !!CFG.firebase;
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -81,7 +81,7 @@ function signupView(mail = "") {
   onSubmit($("form", main), async d => {
     const mail = d.get("email").trim().toLowerCase(), pass = d.get("pass");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) fail("メールアドレスの形式を確認してください。");
-    if (PERSONAL.includes(mail.split("@")[1]) && !await isAdminMail(mail)) fail("Gmailや携帯電話会社などの個人用アドレスは登録できません。会社のメールアドレスを入力してください。");
+    if (!ALLOWED.includes(mail.split("@")[1]) && !await isAdminMail(mail)) fail("このメールアドレスでは登録できません。利用を許可された会社のメールアドレスを入力してください。");
     if (!goodPass(pass)) fail("パスワードは英字と数字を混ぜた8文字以上にしてください。");
     await FB.createUserWithEmailAndPassword(auth, mail, pass);
     let sent = true; try { await sendMail(); } catch { sent = false; }

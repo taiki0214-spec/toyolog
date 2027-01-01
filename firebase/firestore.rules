@@ -5,14 +5,15 @@ service cloud.firestore {
     function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
     function mail() { return request.auth.token.email.lower(); }
     function isAdmin() { return signedIn() && hashing.sha256('toyolog:' + mail()).toHexString().lower() == 'a99adaebec5617f343f035b7ea1205c4e5d14c5bb4d304598c4703978c5106c6'; }
-    function isCompany() { return !(mail().split('@')[1] in ['gmail.com', 'googlemail.com', 'yahoo.co.jp', 'yahoo.ne.jp', 'ymail.ne.jp', 'yahoo.com', 'ymail.com', 'outlook.com', 'outlook.jp', 'hotmail.com', 'hotmail.co.jp', 'live.jp', 'live.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com', 'docomo.ne.jp', 'ezweb.ne.jp', 'au.com', 'softbank.ne.jp', 'i.softbank.jp', 'vodafone.ne.jp', 'ymobile.ne.jp', 'ymobile1.ne.jp', 'disney.ne.jp', 'willcom.com', 'uqmobile.jp', 'mineo.jp', 'rakumail.jp', 'proton.me', 'protonmail.com', 'aol.com', 'gmx.com', 'mail.com', 'excite.co.jp', 'goo.ne.jp', 'qq.com', '163.com', 'naver.com', 'mailinator.com']); }
+    // 登録できる会社のドメイン。増やすときは site/account.js の ALLOWED も同じ内容にする
+    function isAllowed() { return mail().split('@')[1] in ['kakuyasu.co.jp', 'intrepid-spirits.com', 'kpost.kokubu.co.jp']; }
     function valid(d) {
       return d.pref is string && d.pref.size() <= 2 && d.areas is list && d.areas.size() <= 200
         && d.notify is bool && d.sponsor is bool;
     }
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create: if signedIn() && request.auth.uid == uid && (isCompany() || isAdmin())
+      allow create: if signedIn() && request.auth.uid == uid && (isAllowed() || isAdmin())
         && request.resource.data.keys().hasOnly(['email', 'pref', 'areas', 'notify', 'sponsor', 'visits', 'downloads', 'blocked', 'createdAt', 'lastAt'])
         && valid(request.resource.data) && request.resource.data.email == mail() && request.resource.data.sponsor == true
         && request.resource.data.visits == 1 && request.resource.data.downloads == 0 && request.resource.data.blocked == false
