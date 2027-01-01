@@ -69,15 +69,17 @@ jobs:
         if: steps.collect.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          OWNER: ${{ github.repository_owner }}
+          ADMIN: taiki0214-spec # 通知を受け取る人（組織名は指定できない）
           ADDED: ${{ steps.collect.outputs.added }}
         run: |
-          { cat "$RUNNER_TEMP/summary.md"; echo; echo "サイト: https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/"; echo; echo "@$OWNER"; } > "$RUNNER_TEMP/body.md"
-          gh issue create --title "データを更新しました（追加 ${ADDED}件） $(TZ=Asia/Tokyo date '+%Y-%m-%d')" --body-file "$RUNNER_TEMP/body.md" --assignee "$OWNER"
+          NAME=${GITHUB_REPOSITORY#*/}; SITE="https://${GITHUB_REPOSITORY_OWNER}.github.io/"
+          [ "$NAME" = "${GITHUB_REPOSITORY_OWNER}.github.io" ] || SITE="$SITE$NAME/"
+          { cat "$RUNNER_TEMP/summary.md"; echo; echo "サイト: $SITE"; echo; echo "@$ADMIN"; } > "$RUNNER_TEMP/body.md"
+          gh issue create --title "データを更新しました（追加 ${ADDED}件） $(TZ=Asia/Tokyo date '+%Y-%m-%d')" --body-file "$RUNNER_TEMP/body.md" --assignee "$ADMIN"
       - name: 失敗を管理者へ通知
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
-          OWNER: ${{ github.repository_owner }}
+          ADMIN: taiki0214-spec # 通知を受け取る人（組織名は指定できない）
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: gh issue create --title "データ更新に失敗しました $(TZ=Asia/Tokyo date '+%Y-%m-%d')" --assignee "$OWNER" --body "公開中のサイトは前回のデータのままの可能性があります。原因は実行ログを確認してください。 $RUN @$OWNER"
+        run: gh issue create --title "データ更新に失敗しました $(TZ=Asia/Tokyo date '+%Y-%m-%d')" --assignee "$ADMIN" --body "公開中のサイトは前回のデータのままの可能性があります。原因は実行ログを確認してください。 $RUN @$ADMIN"
