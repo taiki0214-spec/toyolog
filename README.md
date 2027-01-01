@@ -2,7 +2,7 @@
 
 酒販店の営業スタッフ向けに、自治体の食品営業許可オープンデータから飲食店のアタックリストを作るサイトです。
 
-- サイト: https://taiki0214-spec.github.io/toyolog/
+- サイト: https://toyolog.github.io/
 - 更新: 毎週火曜の早朝に自動で収集し、差分があれば管理者へ GitHub の Issue で通知します（登録メールにも届きます）。
 
 ## 管理者の操作
@@ -17,7 +17,7 @@
 | メニューPDF・商品一覧を直す | `site/cocalero/menu/`、`site/cocalero/products.json` を編集する |
 | 更新の記録を見る | `UPDATES.md` またはサイトのダッシュボード |
 
-Google マップのキーは [Google Cloud](https://console.cloud.google.com/google/maps-apis) で発行します。「Maps JavaScript API」だけを許可し、「ウェブサイトの制限」に `https://taiki0214-spec.github.io/*` を設定してください。キーがない間は国土地理院の地図で表示します。
+Google マップのキーは [Google Cloud](https://console.cloud.google.com/google/maps-apis) で発行します。「Maps JavaScript API」だけを許可し、「ウェブサイトの制限」に `https://toyolog.github.io/*` を設定してください。キーがない間は国土地理院の地図で表示します。
 
 ## しくみ
 
