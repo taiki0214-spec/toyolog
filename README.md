@@ -67,3 +67,12 @@ python collector/collect.py --out dist/data --only minato,nagoya --geocode 0
 ## データの出典
 
 各自治体と厚生労働省「食品衛生申請等システム」の公開データを加工して作成しています。出典ページとライセンスはサイトのダッシュボードに一覧があります。住所の座標は [Geolonia 住所データ](https://github.com/geolonia/japanese-addresses)（CC BY 4.0）と国土地理院の住所検索を利用しています。
+
+## 会員機能（新規登録・設定・利用者一覧）
+
+- 会員情報は Firebase（Authentication と Firestore）に保存します。`site/account-config.js` の `firebase` に値を入れると有効になり、`null` に戻すとログインなしの公開に戻ります。
+- 権限は `firebase/firestore.rules` で決めています。変更したら Firebase コンソールの Firestore Database のルールに貼り付けて公開してください。
+- 登録を断る個人用アドレスの一覧と管理者の照合値は、`site/account.js` とルールの両方にあります。片方だけ変えると `tests/test_account.py` が失敗します。
+- 管理者の照合値は `printf 'toyolog:%s' '小文字のメールアドレス' | sha256sum` で作ります。
+- データのファイル自体は公開されています。ログインは画面の入口で止めるもので、情報を秘匿する仕組みではありません。
+- `site/vendor/firebase.js` は Firebase JS SDK 13.5.1 から使う関数だけをまとめたものです。

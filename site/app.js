@@ -222,7 +222,7 @@ async function download(kind) {
   const need = [...new Set(target.filter(r => r.sk).map(r => r.sk.slice(0, 2)))];
   try { await Promise.all(need.map(k => getJSON(`data/series/${k}.json`))); for (const r of target) if (r.sk) r._ser = (await seriesOf(r)).filter(x => x[5] !== r.id).slice(0, 10).map(x => `${x[0]}(${areaName(x[1])})`).join("、"); } catch { toast("系列店名を取得できなかったため、店舗数だけを出力します。"); }
   const name = `ToyoLog_${place().slice(0, 30)}_${idx.at.slice(0, 10)}`;
-  Export[kind](COLS, target, name); toast(`${num(target.length)}件をダウンロードしました`);
+  Export[kind](COLS, target, name); toast(`${num(target.length)}件をダウンロードしました`); Account.count("downloads");
 }
 function share() {
   const d = $("#dlg"), url = location.href.split("#")[0] + link("map");
@@ -327,7 +327,7 @@ async function homeView() {
   const go = s => `#/list?p=${s.area.slice(0, 2)}${s.area.length === 5 ? `&a=${s.area}` : ""}`;
   main.innerHTML = `<section class="hero"><div class="lead"><h1><span id="lm">直近3か月</span>に許可が出た<br class="only-sp">飲食店、<br><b id="nw">…</b>軒。</h1>
       <p>自治体が公開する食品営業許可のデータを毎週集め、酒販店の新規開拓に使えるリストに整えています。</p>
-      <form id="go"><label class="fld"><span>都道府県</span><select name="p"><option value="">全国</option>${prefs().map(([c, n]) => `<option value="${c}"${c === "13" ? " selected" : ""}>${n}</option>`).join("")}</select></label><label class="fld"><span>市区町村</span><select name="a"></select></label><button class="btn pri">リストを開く</button></form>
+      <form id="go"><label class="fld"><span>都道府県</span><select name="p"><option value="">全国</option>${prefs().map(([c, n]) => `<option value="${c}"${c === DEF.p ? " selected" : ""}>${n}</option>`).join("")}</select></label><label class="fld"><span>市区町村</span><select name="a"></select></label><button class="btn pri">リストを開く</button></form>
       <dl class="facts"><div><dt>収録店舗</dt><dd>${num(idx.total)}</dd></div><div><dt>市区町村</dt><dd>${num(idx.areas.length)}</dd></div><div><dt>電話番号あり</dt><dd>${num(idx.tel)}</dd></div><div><dt>営業者名あり</dt><dd>${num(idx.corp)}</dd></div></dl></div>
     <figure class="jp"><div class="tiles" id="tiles"><img class="bomb" src="cocabomb.webp" alt="" width="1100" height="718">${Object.entries(GRID).map(([c, [x, y]]) => `<a href="#/list?p=${c}&per=3m" data-c="${c}" style="grid-column:${x + 1};grid-row:${y + 1}"><i></i><span>${esc((by[c]?.n || "").replace(/[都府県]$/, "") || "―")}</span></a>`).join("")}</div><figcaption id="tcap">色の高さは直近3か月の許可件数。県を選ぶとリストが開きます。</figcaption></figure></section>
     <section class="blk"><div class="bh"><h2>データを直接集めている自治体</h2><p>${direct.length}のデータソース。更新日は公開元の実績にもとづく目安です。</p></div>
@@ -337,7 +337,7 @@ async function homeView() {
     <section class="blk two"><div><h2>更新の記録</h2><ul class="log">${idx.log.slice(0, 8).map(l => `<li><time>${ymd(l.at.slice(0, 10))}</time><span>${num(l.added)}件を追加${l.removed ? `、${num(l.removed)}件が掲載終了` : ""}${l.failed.length ? `<small>取得できず: ${esc(l.failed.join("、"))}</small>` : ""}</span></li>`).join("")}</ul></div>
       <div><h2>データの読み方</h2><ul class="notes"><li>許可が出た店の一覧です。開店前の店や、廃業の届出がまだの店も含まれます。</li><li>「推定」と付いた業態は、店名と許可の種類から判断したものです。</li><li>系列店は、同じ法人名・法人番号の店舗をまとめています。</li><li>自治体が非公開とした項目は空欄です。個人営業者の住所は表示しません。</li><li>特定商取引法や個人情報保護法に沿ってご利用ください。</li></ul></div></section>
     <footer class="foot"><p>出典: 各自治体および厚生労働省が公開する食品営業許可のデータを加工して作成（出典とライセンスは上の表に記載）。住所の座標は Geolonia 住所データ（CC BY 4.0）と国土地理院の住所検索を利用しています。各自治体が内容を保証するものではありません。</p></footer>`;
-  const form = $("#go"), fill = () => { const p = form.p.value; form.a.innerHTML = `<option value="">${p ? "県内すべて" : "すべて"}</option>` + idx.areas.filter(a => p && a.c.startsWith(p)).map(a => `<option value="${a.c}"${a.c === "13103" ? " selected" : ""}>${esc(a.n)}</option>`).join(""); };
+  const form = $("#go"), fill = () => { const p = form.p.value; form.a.innerHTML = `<option value="">${p ? "県内すべて" : "すべて"}</option>` + idx.areas.filter(a => p && a.c.startsWith(p)).map(a => `<option value="${a.c}"${a.c === DEF.a[0] ? " selected" : ""}>${esc(a.n)}</option>`).join(""); };
   form.p.onchange = fill; fill();
   form.onsubmit = e => { e.preventDefault(); location.hash = `#/list?p=${form.p.value}${form.a.value ? `&a=${form.a.value}` : ""}`; };
   const cnt = {}; idx.areas.forEach(a => { const c = a.c.slice(0, 2); cnt[c] = (cnt[c] || 0) + a.r3; });
@@ -351,14 +351,22 @@ async function homeView() {
 }
 
 /* ---------- 起動 ---------- */
+let ready = false;
+// 担当エリアを、リストと地図の最初の条件にする
+function useAreas() {
+  const p = Account.profile; if (!p) return;
+  DEF.p = p.pref || "13"; DEF.a = p.pref ? [...p.areas] : ["13103"]; f = structuredClone(DEF);
+}
 async function routeTo() {
-  const v = readURL(); view = ["list", "map"].includes(v) || Cocalero.pages[v] ? v : "home"; const coca = Cocalero.pages[view]; Cocalero.leave();
+  if (!ready) return;
+  const v = readURL(); view = ["list", "map"].includes(v) || Cocalero.pages[v] || (Account.on && Account.pages[v]) ? v : "home"; const coca = Cocalero.pages[view], acc = Account.pages[view]; Cocalero.leave();
   if ($("#dlg").open) $("#dlg").close();
   closeSheet(); sel.clear(); page = 0; seq++; if (view !== "map") { smap?.destroy(); smap = null; }
   document.body.dataset.view = view; if (view === "list" || view === "map") syncURL(); else navLinks();
-  document.title = coca ? `${coca[0]} | ToyoLog` : { home: "ToyoLog 飲食店の新規開拓リスト", list: "リスト | ToyoLog", map: "地図 | ToyoLog" }[view];
-  if (view === "home" || coca) scrollTo(0, 0);
+  document.title = coca || acc ? `${(coca || acc)[0]} | ToyoLog` : { home: "ToyoLog 飲食店の新規開拓リスト", list: "リスト | ToyoLog", map: "地図 | ToyoLog" }[view];
+  if (view === "home" || coca || acc) scrollTo(0, 0);
   if (coca) return coca[1]();
+  if (acc) return acc[1](toast, () => { useAreas(); navLinks(); });
   await ({ home: homeView, list: listView, map: mapView }[view])();
 }
 Cocalero.toast = toast;
@@ -372,6 +380,7 @@ $("#dlg").addEventListener("click", e => { if (e.target === e.currentTarget) e.c
   try { idx = await getJSON("data/index.json"); } catch { main.innerHTML = '<div class="empty"><h2>データを読み込めませんでした</h2><p>通信状態を確認して、再読み込みしてください。</p></div>'; return; }
   areaMap = Object.fromEntries(idx.areas.map(a => [a.c, a])); srcMap = Object.fromEntries(idx.sources.map(s => [s.id, s]));
   $("#topAt").textContent = `${ymd(idx.at.slice(0, 10))} 更新`;
+  await Account.start(idx); useAreas(); ready = true;
   await routeTo();
 })();
 })();
