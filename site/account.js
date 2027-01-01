@@ -88,8 +88,8 @@ function signupView(mail = "") {
     verifyView(sent);
   });
 }
-function loginView(mail = "") {
-  gateView("ログイン", "", `<form novalidate>
+function loginView(mail = "", lead = "") {
+  gateView("ログイン", lead, `<form novalidate>
     <label class="fld"><span>メールアドレス</span><input type="email" name="email" autocomplete="username" inputmode="email" value="${esc(mail)}"></label>
     <label class="fld"><span>パスワード</span><input type="password" name="pass" autocomplete="current-password"></label>
     <label class="ck2"><input type="checkbox" data-eye><span>パスワードを表示する</span></label>${MSG}
@@ -107,12 +107,14 @@ function resetView(mail = "") {
   });
 }
 const eye = () => $("[data-eye]").onchange = e => $("[name=pass]").type = e.target.checked ? "text" : "password";
-const back = () => ({ url: location.origin + location.pathname });
-const sendMail = () => FB.sendEmailVerification(auth.currentUser, back());
-const resetMail = m => FB.sendPasswordResetEmail(auth, m, back());
+// メールのリンクから戻ってきたことを from で受け取り、別のブラウザで開いたときもログインへ案内する
+const back = from => ({ url: `${location.origin}${location.pathname}?from=${from}` });
+const FROM = { verify: "メールアドレスを確認しました。ログインすると、担当エリアの登録に進みます。", reset: "新しいパスワードでログインしてください。" };
+const sendMail = () => FB.sendEmailVerification(auth.currentUser, back("verify"));
+const resetMail = m => FB.sendPasswordResetEmail(auth, m, back("reset"));
 function verifyView(sent) {
-  gateView("メールを確認してください", `<b>${esc(auth.currentUser.email)}</b> に確認メールを送りました。メール内のリンクを開いてから、この画面に戻ると先へ進みます。`, `<form>${MSG}<button class="btn pri wide" type="submit">リンクを開きました</button></form>
-    <p class="fine">届かないときは、迷惑メールのフォルダもご確認ください。</p><p class="gsw"><button type="button" class="lk" data-again>確認メールをもう一度送る</button></p><p class="gsw"><button type="button" class="lk" data-out>別のメールアドレスでやり直す</button></p>`);
+  gateView("メールを確認してください", `<b>${esc(auth.currentUser.email)}</b> に確認メールを送りました。メール内のリンクを開くと、登録を続けられます。`, `<form>${MSG}<button class="btn pri wide" type="submit">リンクを開きました</button></form>
+    <p class="spam"><b>届かないときは、迷惑メールのフォルダを確認してください。</b>自動送信のため、迷惑メールに入ることがあります。</p><p class="gsw"><button type="button" class="lk" data-again>確認メールをもう一度送る</button></p><p class="gsw"><button type="button" class="lk" data-out>別のメールアドレスでやり直す</button></p>`);
   const form = $("form", main), msg = $(".msg", form), live = () => form.isConnected;
   if (sent === false) msg.textContent = "確認メールを送れませんでした。「確認メールをもう一度送る」を押してください。";
   let busy = false;
@@ -148,9 +150,13 @@ const stopLoad = () => { gateView("読み込めませんでした", "通信状�
 // ログイン状態に合わせて次の画面を出し、条件がそろえばサイト本体へ進む
 async function step() {
   const u = auth.currentUser;
-  if (!u) return store.get(KNOWN) ? loginView() : signupView();
+  const from = new URLSearchParams(location.search).get("from");
+  if (from) history.replaceState(null, "", location.pathname + location.hash);
+  if (!u) return FROM[from] ? loginView("", FROM[from]) : store.get(KNOWN) ? loginView() : signupView();
   if (!u.emailVerified) return verifyView();
   let p;
+  // 別のタブで確認を済ませた直後は、手元の認証情報が「未確認」のままなので取り直す
+  try { if (!(await u.getIdTokenResult()).claims.email_verified) await u.getIdToken(true); } catch { /* 通信の失敗は次の読み込みで扱う */ }
   try { const s = await limit(FB.getDoc(me()), 8000); p = s.exists() ? s.data() : null; }
   catch (e) {
     const c = store.get(KEY); // 通信が不安定でも、前回の設定で使えるようにする
