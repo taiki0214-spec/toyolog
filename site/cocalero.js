@@ -90,7 +90,7 @@ async function menu() {
 const TOOLS = [["店内演出・告知ツール", ["ボトルクーラー\n（グラストレイ付き）", "コカレロボムタワー LED", "ネオンサイン", "Tシャツ", "メニュー表", "ポスター"]], ["グラスウェア", ["ショットグラス", "コカレロボムグラス", "ハイボールグラス", "フルートグラス", "スピリッツグラス", "ピカンテ\nメタルショットグラス", "クラシコ\nボタニカルタンブラー", "ヴィーダ\nボタニカルタンブラー"]]];
 function support() {
   main.className = "v-support coc"; let n = 0;
-  main.innerHTML = `<div class="ch">${logo("white")}<h1>パートナー店様向けサポートツール</h1></div><p class="band">ご販売実績に応じてサポートさせて頂きます</p>
+  main.innerHTML = `<div class="ch">${logo("white")}<h1>パートナー店様向けサポートツール</h1></div><p class="band">ご販売実績に応じてサポートいたします</p>
     ${TOOLS.map(([h, l], k) => `<section class="tg g${k}"><h2>${h}</h2><ul>${l.map(t => { const c = String(++n).padStart(2, "0"); return `<li><img src="${B}support/${c}.webp" alt="" width="520" height="${k ? 572 : 428}"${k ? ' loading="lazy"' : ""}><span>品番：SP-${c}</span><b>${t.replace("\n", "<br>")}</b></li>`; }).join("")}</ul></section>`).join("")}
     ${contacts("tool")}`;
 }
