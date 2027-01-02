@@ -26,7 +26,7 @@ const HINT = {
   "そば・うどん": ["昼が中心。夜営業の有無で酒類の量が変わる。", "夜の「そば前」向けに日本酒の小瓶を提案する"],
   "ホテル・宿泊": ["宴会・客室・売店で必要量が違う。購買担当が別にいることが多い。", "料飲部門か購買の担当者名を先に確認する"],
   "カラオケ・娯楽": ["飲み放題向けの業務用サイズが中心。", "本部仕入れかどうかを先に確認する"],
-  "食堂": ["瓶ビール中心で量は少なめ。近隣の配送とまとめやすい。", "既存ルートのついで配送として提案する"],
+  "食堂": ["瓶ビール中心で量は少なめ。近隣の配送とまとめやすい。", "今の配送ルートに組み込む形で提案する"],
 };
 
 /* ---------- 状態(URLと同期。URLを送れば同じ条件が開く) ---------- */
@@ -53,8 +53,10 @@ const navLinks = () => $$("[data-nav]").forEach(a => { const v = a.dataset.nav; 
 
 /* ---------- データ ---------- */
 const areaName = c => areaMap[c]?.n || "";
+// 東京都は「都内」、北海道は「道内」、京都府と大阪府は「府内」
+const within = p => ({ "01": "道内", 13: "都内", 26: "府内", 27: "府内" }[p] || "県内") + "すべて";
 const place = () => f.a.length ? f.a.length > 4 ? `${f.a.slice(0, 3).map(areaName).join("・")}など${f.a.length}地域` : f.a.map(areaName).join("・") : f.p ? idx.areas.find(a => a.c.startsWith(f.p))?.p || "" : "全国";
-const perName = () => ({ latest: "各自治体の最新月", "3m": "直近3か月", "1y": "直近1年", all: "すべての期間", range: `${ym(f.from) === "―" ? "" : ym(f.from)}〜${ym(f.to) === "―" ? "" : ym(f.to)}` }[f.per]);
+const perName = () => ({ latest: f.a.length === 1 && areaMap[f.a[0]]?.m ? `${ym(areaMap[f.a[0]].m)}の許可` : "各自治体の最新月", "3m": "直近3か月", "1y": "直近1年", all: "すべての期間", range: `${ym(f.from) === "―" ? "" : ym(f.from)}〜${ym(f.to) === "―" ? "" : ym(f.to)}` }[f.per]);
 function toRows(j, area) {
   const F = j.f;
   return j._rows ||= j.r.map(r => {
@@ -110,12 +112,12 @@ function genreCell(r) {
 function detail(r) {
   const h = HINT[r.g], days = r.d ? Math.round((Date.parse(idx.at.slice(0, 10)) - Date.parse(r.d)) / 864e5) : null, tips = [];
   if (r.k === "新規" && days !== null && days <= 45) tips.push(`許可から${days}日。仕入先が固まりきる前に接点を作れる時期です。`);
-  else if (r.k === "新規" && days !== null && days <= 180) tips.push(`許可から約${Math.round(days / 30)}か月。取引条件の見直しを切り出しやすい時期です。`);
-  if (r.sn >= 10) tips.push(`系列${r.sn}店舗。仕入れは本部決裁の可能性が高いので、先に本部へ確認します。`);
-  else if (r.sn > 1) tips.push(`同じ営業者が${r.sn}店舗を運営。まとめて提案できます。`);
+  else if (r.k === "新規" && days !== null && days <= 180) tips.push(`許可から約${Math.round(days / 30)}か月。取引条件の見直しを持ちかけやすい時期です。`);
+  if (r.sn >= 10) tips.push(`系列${r.sn}店舗。仕入れは本部で決めている可能性が高いため、先に本部へ確認しましょう。`);
+  else if (r.sn > 1) tips.push(`同じ営業者が${r.sn}店舗を運営しています。まとめて提案できます。`);
   if (h) tips.push(h[0], h[1] + "。");
   const src = srcMap[r.s];
-  const dl = [["所在地", esc(r.a)], ["電話番号", r.t ? `<a href="tel:${r.t}">${esc(r.t)}</a>` : '<span class="none">公開データに記載なし</span>'], ["営業者", r.c ? esc(r.c) : '<span class="none">公開データに記載なし</span>'], ["代表者", esc(r.rp)], ["法人所在地", esc(r.ca)], ["法人番号", r.hn ? `<a href="https://www.houjin-bangou.nta.go.jp/henkorireki-johoto.html?selHouzinNo=${r.hn}" target="_blank" rel="noopener">${r.hn}</a>` : ""], ["業種", esc(r.b)], ["業態の記載", esc(r.y)], ["許可年月日", `${ymd(r.d) || "―"} ${kindTag(r)}`], ["初回許可", r.f && r.f !== r.d ? ymd(r.f) : ""], ["有効期限", r.e ? ymd(r.e) + (expired(r) ? ' <span class="warn">期限切れ。閉店や更新済みの可能性があります</span>' : "") : ""], ["地図の位置", r.la ? (r.gl ? "町丁目のおおよその位置" : "番地付近") : "位置を特定できません"], ["出典", src ? `<a href="${esc(src.page)}" target="_blank" rel="noopener">${esc(src.name)}</a>` : ""]];
+  const dl = [["所在地", esc(r.a)], ["電話番号", r.t ? `<a href="tel:${r.t}">${esc(r.t)}</a>` : '<span class="none">公開データに記載なし</span>'], ["営業者", r.c ? esc(r.c) : '<span class="none">公開データに記載なし</span>'], ["代表者", esc(r.rp)], ["法人所在地", esc(r.ca)], ["法人番号", r.hn ? `<a href="https://www.houjin-bangou.nta.go.jp/henkorireki-johoto.html?selHouzinNo=${r.hn}" target="_blank" rel="noopener">${r.hn}</a>` : ""], ["業種", esc(r.b)], ["業態の記載", esc(r.y)], ["許可年月日", `${ymd(r.d) || "―"} ${kindTag(r)}`], ["初回許可", r.f && r.f !== r.d ? ymd(r.f) : ""], ["有効期限", r.e ? ymd(r.e) + (expired(r) ? ' <span class="warn">期限を過ぎています。閉店したか、更新済みの可能性があります</span>' : "") : ""], ["地図の位置", r.la ? (r.gl ? "町丁目までのおおよその位置" : "番地の付近") : "位置を特定できません"], ["出典", src ? `<a href="${esc(src.page)}" target="_blank" rel="noopener">${esc(src.name)}</a>` : ""]];
   return `<article class="detail">
     <header><div class="d-tags">${fitTag(r)}${genreCell(r)}</div><h2>${esc(r.n)}</h2></header>
     <div class="acts">${r.t ? `<a class="btn pri" href="tel:${r.t}">電話する</a>` : ""}<a class="btn ${r.t ? "" : "pri"}" href="${route(r)}" target="_blank" rel="noopener">経路を見る</a><a class="btn" href="${gmap(r)}" target="_blank" rel="noopener">Googleマップ</a></div>
@@ -125,11 +127,12 @@ function detail(r) {
     <section class="lookup"><h3>店の情報を調べる</h3><p><a href="${web(r)}" target="_blank" rel="noopener">Web検索</a><a href="${web(r, "site:tabelog.com")}" target="_blank" rel="noopener">食べログ</a><a href="${web(r, "site:instagram.com")}" target="_blank" rel="noopener">Instagram</a><a href="${web(r, "求人")}" target="_blank" rel="noopener">求人情報</a></p></section>
   </article>`;
 }
+let opener_ = null; // 詳細を閉じたあとに戻る場所
 async function openDetail(r) {
-  const s = $("#sheet");
+  const s = $("#sheet"); if (!s.contains(document.activeElement)) opener_ = document.activeElement;
   s.innerHTML = `<button class="x" aria-label="閉じる">×</button>${detail(r)}`;
   s.hidden = false; s.dataset.id = r.id; s.scrollTop = 0; document.body.classList.add("has-sheet");
-  $(".x", s).onclick = closeSheet;
+  $(".x", s).onclick = closeSheet; $(".x", s).focus({ preventScroll: true });
   const box = $("[data-series]", s);
   if (box) try {
     const g = (await seriesOf(r)).filter(x => x[5] !== r.id);
@@ -138,40 +141,40 @@ async function openDetail(r) {
     box.innerHTML = `<h3>系列店 ${num(r.sn)}店舗</h3><ul>${li.slice(0, 8).join("")}</ul>${li.length > 8 ? `<details><summary>ほか${num(r.sn - 9)}店舗を見る</summary><ul>${li.slice(8).join("")}</ul></details>` : ""}`;
   } catch { box.lastElementChild.textContent = "系列店を読み込めませんでした。"; }
 }
-function closeSheet() { const s = $("#sheet"); s.hidden = true; s.dataset.id = ""; document.body.classList.remove("has-sheet"); $$("tr.cur,li.cur").forEach(e => e.classList.remove("cur")); }
+function closeSheet() { const s = $("#sheet"), back = s.contains(document.activeElement) && opener_; s.hidden = true; if (back?.isConnected) back.focus({ preventScroll: true }); opener_ = null; s.dataset.id = ""; document.body.classList.remove("has-sheet"); $$("tr.cur,li.cur").forEach(e => e.classList.remove("cur")); }
 
 /* ---------- 条件パネル ---------- */
 const prefs = () => [...new Map(idx.areas.map(a => [a.c.slice(0, 2), a.p]))];
-const areaLabel = () => f.a.length > 1 ? `${f.a.length}地域を選択中` : f.a.length ? esc(areaName(f.a[0])) : "県内すべて";
+const areaLabel = () => f.a.length > 1 ? `${f.a.length}地域を選択中` : f.a.length ? esc(areaName(f.a[0])) : within(f.p);
 function areaBits() {
-  const chips = f.a.map(c => `<button type="button" class="chip" data-del="${c}">${esc(areaName(c))}<i aria-label="を外す">×</i></button>`).join("");
+  const chips = f.a.map(c => `<button type="button" class="chip" data-del="${c}" aria-label="${esc(areaName(c))}を外す">${esc(areaName(c))}<i aria-hidden="true">×</i></button>`).join("");
   const wards = f.a.length === 1 && areaMap[f.a[0]]?.u ? areaMap[f.a[0]].wards || [] : [];
   return (chips ? `<div class="chips">${chips}</div>` : "") + (wards.length ? `<label class="fld"><span>行政区</span><select name="ward"><option value="">すべて</option>${wards.map(w => `<option${f.ward === w ? " selected" : ""}>${esc(w)}</option>`).join("")}</select></label>` : "");
 }
 function filterHTML() {
   const opts = idx.areas.filter(a => a.c.startsWith(f.p || "xx"));
   const gs = Object.keys(idx.fit).filter(g => idx.genres[g]).sort((a, b) => (idx.fit[a] > idx.fit[b]) - (idx.fit[a] < idx.fit[b]) || idx.genres[b] - idx.genres[a]);
-  const rad = (k, list) => `<div class="seg" role="radiogroup">${list.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"${f[k] === v ? " checked" : ""}><span>${t}</span></label>`).join("")}</div>`;
+  const rad = (k, list, t) => `<div class="seg" role="radiogroup" aria-label="${t}">${list.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"${f[k] === v ? " checked" : ""}><span>${t}</span></label>`).join("")}</div>`;
   return `<form id="flt" class="flt" autocomplete="off">
     <fieldset><legend>地域</legend>
       <label class="fld"><span>都道府県</span><select name="p" class="per"><option value="">全国</option>${prefs().map(([c, n]) => `<option value="${c}"${f.p === c ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       ${f.p ? `<div class="fld"><span>市区町村（複数選択できます）</span><details class="ms"><summary><span class="vh">市区町村</span><b class="msv">${areaLabel()}</b></summary><div class="ms-p">
         <input type="search" data-msq placeholder="市区町村名で探す" aria-label="市区町村名で探す">
-        <div class="ms-l"><label class="ms-all"><input type="checkbox" name="areaall"${f.a.length ? "" : " checked"}>県内すべて</label>${opts.map(a => `<label data-n="${esc(a.n)}"><input type="checkbox" name="area" value="${a.c}"${f.a.includes(a.c) ? " checked" : ""}><span>${esc(a.n)}</span><i>${num(a.t)}</i></label>`).join("")}</div>
+        <div class="ms-l"><label class="ms-all"><input type="checkbox" name="areaall"${f.a.length ? "" : " checked"}>${within(f.p)}</label>${opts.map(a => `<label data-n="${esc(a.n)}"><input type="checkbox" name="area" value="${a.c}"${f.a.includes(a.c) ? " checked" : ""}><span>${esc(a.n)}</span><i>${num(a.t)}</i></label>`).join("")}</div>
         <button type="button" class="btn pri wide" data-msx>選択を終える</button></div></details></div>` : ""}
       <div class="abits">${areaBits()}</div>
-      <label class="fld"><span>町名・番地</span><input name="town" value="${esc(f.town)}" placeholder="例 新橋2丁目" enterkeyhint="search"></label>
+      <label class="fld"><span>町名・番地</span><input name="town" value="${esc(f.town)}" placeholder="例：新橋2丁目" enterkeyhint="search"></label>
     </fieldset>
     <fieldset><legend>データ範囲（許可月）</legend>
       <select name="per" class="per" aria-label="データ範囲（許可月）">${[["latest", "各自治体の最新月のみ"], ["3m", "直近3か月"], ["1y", "直近1年"], ["all", "すべての期間"], ["range", "期間を指定"]].map(([v, t]) => `<option value="${v}"${f.per === v ? " selected" : ""}>${t}</option>`).join("")}</select>
       ${f.per === "range" ? `<div class="range"><input type="month" name="from" aria-label="開始月" value="${f.from}"><span>〜</span><input type="month" name="to" aria-label="終了月" value="${f.to}"></div>` : ""}
-      ${rad("kind", [["", "すべて"], ["新規", "新規"], ["更新", "更新"]])}
+      ${rad("kind", [["", "すべて"], ["新規", "新規"], ["更新", "更新"]], "許可の種類")}
     </fieldset>
-    <fieldset><legend>店名・営業者で探す</legend><input type="search" name="q" value="${esc(f.q)}" placeholder="例 鳥貴族、株式会社〇〇" aria-label="店名・営業者" enterkeyhint="search"></fieldset>
+    <fieldset><legend>店名・営業者で探す</legend><input type="search" name="q" value="${esc(f.q)}" placeholder="例：鳥貴族、株式会社〇〇" aria-label="店名・営業者" enterkeyhint="search"></fieldset>
     <fieldset><legend>お酒との相性</legend><div class="fits">${["A", "B", "C"].map(x => `<label title="${FITTEXT[x]}"><input type="checkbox" name="fit" value="${x}"${f.fit.includes(x) ? " checked" : ""}><span><b class="fit fit-${x}">${x}</b>${{ A: "主力", B: "扱う", C: "少なめ" }[x]}</span></label>`).join("")}</div></fieldset>
     <fieldset><legend>業態</legend><div class="gs">${gs.map(g => `<label><input type="checkbox" name="g" value="${g}"${f.g.includes(g) ? " checked" : ""}><span>${g}</span></label>`).join("")}</div>
       <label class="ck"><input type="checkbox" name="ex"${f.ex ? " checked" : ""}>キッチンカー・給食・コンビニも含める</label></fieldset>
-    <fieldset><legend>営業者</legend>${rad("chain", [["", "すべて"], ["1", "単独店"], ["2", "系列あり"], ["10", "10店以上"]])}
+    <fieldset><legend>営業者</legend>${rad("chain", [["", "すべて"], ["1", "単独店"], ["2", "系列あり"], ["10", "10店以上"]], "系列店の数")}
       <label class="ck"><input type="checkbox" name="tel"${f.tel ? " checked" : ""}>電話番号がある店だけ</label></fieldset>
     <button type="button" class="btn wide" data-reset>条件を最初の状態に戻す</button>
   </form>`;
@@ -208,7 +211,7 @@ function bindFilter(root) {
 async function wards() { const a = f.a.length === 1 && areaMap[f.a[0]]; if (a && a.u && !a.wards) try { a.wards = [...new Set(toRows(await getJSON(`data/area/${a.c}.json`), a.c).map(r => r.w).filter(Boolean))].sort((x, y) => x.localeCompare(y, "ja")); } catch { a.wards = []; } }
 async function filterDialog() {
   const d = $("#dlg"); await wards();
-  d.className = "fdlg"; d.innerHTML = `<div class="dbody">${filterHTML()}</div><div class="dfoot"><button class="btn pri wide" data-close>${num(rows.length)}件を見る</button></div>`;
+  d.className = "fdlg"; d.setAttribute("aria-label", "条件を変える"); d.innerHTML = `<div class="dbody">${filterHTML()}</div><div class="dfoot"><button class="btn pri wide" data-close>${num(rows.length)}件を見る</button></div>`;
   bindFilter($(".dbody", d)); d.showModal(); $("[data-close]", d).onclick = () => d.close();
 }
 const summary = () => [place(), perName(), f.fit.length && `相性${f.fit.join("・")}`, f.g.length && (f.g.length > 2 ? `業態${f.g.length}種` : f.g.join("・")), f.kind, f.town, f.q && `「${f.q}」`].filter(Boolean).join("、");
@@ -227,7 +230,7 @@ async function download(kind) {
 function share() {
   const d = $("#dlg"), url = location.href.split("#")[0] + link("map");
   let img = ""; try { const q = qrcode(0, "M"); q.addData(url); q.make(); img = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); } catch { /* URLが長すぎるときはコピーだけ */ }
-  d.className = "sdlg"; d.innerHTML = `<h2>スマートフォンで地図を開く</h2><p>同じ条件（${esc(summary())}）で地図が開きます。</p><div class="qr">${img}</div><button class="btn pri wide" data-copy>リンクをコピー</button><button class="btn wide" data-close>閉じる</button>`;
+  d.className = "sdlg"; d.setAttribute("aria-label", "スマートフォンで地図を開く"); d.innerHTML = `<h2>スマートフォンで地図を開く</h2><p>同じ条件（${esc(summary())}）で地図が開きます。</p><div class="qr">${img}</div><button class="btn pri wide" data-copy>リンクをコピー</button><button class="btn wide" data-close>閉じる</button>`;
   d.showModal(); $("[data-close]", d).onclick = () => d.close();
   $("[data-copy]", d).onclick = async () => { try { await navigator.clipboard.writeText(url); toast("リンクをコピーしました"); } catch { prompt("このリンクをコピーしてください", url); } };
 }
@@ -239,7 +242,7 @@ async function listView() {
   main.className = "v-list";
   main.innerHTML = `<aside class="rail" aria-label="絞り込み">${filterHTML()}</aside><section class="res"><div class="bar"><div class="bar-t"><h1 id="cnt" aria-live="polite">読み込み中</h1><p id="sum"></p></div>
     <div class="bar-a"><button class="btn only-sp" data-filter>条件を変える</button><label class="sort"><span class="vh">並び順</span><select id="sort">${[["date", "許可日が新しい順"], ["rec", "おすすめ順"], ["chain", "系列店が多い順"], ["addr", "住所順"]].map(([v, t]) => `<option value="${v}"${f.sort === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
-    <a class="btn" id="toMap">地図で見る</a><button class="btn only-pc" data-share>スマホに送る</button><button class="btn" data-dl="csv">CSV</button><button class="btn pri" data-dl="xlsx">Excelをダウンロード</button></div></div><div id="tbl" class="tbl" tabindex="0" aria-label="店舗一覧"></div></section>`;
+    <a class="btn only-pc" id="toMap">地図で見る</a><button class="btn only-pc" data-share>スマホに送る</button><button class="btn" data-dl="csv">CSV</button><button class="btn pri" data-dl="xlsx">Excelをダウンロード</button></div></div><div id="tbl" class="tbl" tabindex="0" aria-label="店舗一覧"></div></section>`;
   bindFilter($(".rail"));
   $("#sort").onchange = e => { f.sort = e.target.value; page = 0; syncURL(); refresh(); };
   $("[data-filter]").onclick = filterDialog; $("[data-share]").onclick = share;
@@ -256,16 +259,16 @@ async function listView() {
   await refresh();
 }
 function counts() {
-  $("#cnt").innerHTML = `<b>${num(rows.length)}</b>件`; $("#sum").textContent = summary() + (sel.size ? `　${num(sel.size)}件を選択中` : "");
+  $("#cnt").innerHTML = `<b>${num(rows.length)}</b>件`; $("#sum").textContent = summary() + (sel.size ? `（${num(sel.size)}件を選択中）` : "");
   $("#toMap") && ($("#toMap").href = link("map"));
-  $$("[data-dl]").forEach(b => { b.textContent = b.dataset.dl === "csv" ? "CSV" : sel.size ? `選択した${sel.size}件をExcelで保存` : "Excelをダウンロード"; });
+  $$("[data-dl]").forEach(b => { b.innerHTML = b.dataset.dl === "csv" ? "CSV" : sel.size ? `選択した${num(sel.size)}件をExcelでダウンロード` : 'Excel<span class="only-pc">をダウンロード</span>'; b.setAttribute("aria-label", `${b.dataset.dl === "csv" ? "CSV" : "Excel"}をダウンロード`); });
 }
 function drawTable() {
   counts();
   const t = $("#tbl"), vis = rows.slice(page * PER, page * PER + PER), pages = Math.ceil(rows.length / PER);
-  if (!vis.length) { t.innerHTML = `<div class="empty"><h2>条件に合う店舗がありません</h2><p>データ範囲（許可月）を広げるか、業態の指定を外してください。</p></div>`; return; }
+  if (!vis.length) { t.innerHTML = `<div class="empty"><h2>条件に合う店舗がありません</h2><p>「データ範囲（許可月）」を広げるか、業態などの条件を外してください。</p></div>`; return; }
   const multi = f.a.length !== 1;
-  t.innerHTML = `<table><colgroup><col style="width:46px"><col style="width:44px"><col style="width:18%"><col style="width:13%"><col><col style="width:16%"><col style="width:46px"><col style="width:106px"><col style="width:92px"></colgroup><thead><tr><th class="pick"><input type="checkbox" data-all aria-label="このページをすべて選択"${vis.every(r => sel.has(r.id)) ? " checked" : ""}></th><th>相性</th><th>屋号</th><th>業態</th><th>所在地</th><th>営業者</th><th class="r">系列</th><th>電話番号</th><th>許可日</th></tr></thead><tbody>${vis.map(r => `<tr data-id="${r.id}"${$("#sheet").dataset.id === r.id ? ' class="cur"' : ""}><td class="pick"><input type="checkbox" aria-label="${esc(r.n)}を選択"${sel.has(r.id) ? " checked" : ""}></td><td class="c-fit">${fitTag(r)}</td><td class="c-n"><button class="nm">${esc(r.n)}</button></td><td class="c-g">${genreCell(r)}</td><td class="c-a">${esc(multi ? r.a : r.a.replace(areaMap[r.area].p + areaName(r.area), ""))}</td><td class="c-c">${r.c ? esc(r.c) + (r.rp ? `<small>${esc(r.rp)}</small>` : "") : '<span class="none">記載なし</span>'}</td><td class="r c-s">${r.sn > 1 ? r.sn : ""}</td><td class="c-t">${r.t ? `<a href="tel:${r.t}">${r.t}</a>` : '<span class="none">―</span>'}</td><td class="c-d">${ymd(r.d) || "―"}${kindTag(r)}${expired(r) ? '<span class="warn">期限切れ</span>' : ""}</td></tr>`).join("")}</tbody></table>
+  t.innerHTML = `<table><colgroup><col style="width:46px"><col style="width:44px"><col style="width:18%"><col style="width:13%"><col><col style="width:16%"><col style="width:46px"><col style="width:106px"><col style="width:92px"></colgroup><thead><tr><th class="pick"><label><input type="checkbox" data-all aria-label="このページをすべて選択"${vis.every(r => sel.has(r.id)) ? " checked" : ""}></label></th><th>相性</th><th>屋号</th><th>業態</th><th>所在地</th><th>営業者</th><th class="r">系列</th><th>電話番号</th><th>許可日</th></tr></thead><tbody>${vis.map(r => `<tr data-id="${r.id}"${$("#sheet").dataset.id === r.id ? ' class="cur"' : ""}><td class="pick"><label><input type="checkbox" aria-label="${esc(r.n)}を選択"${sel.has(r.id) ? " checked" : ""}></label></td><td class="c-fit">${fitTag(r)}</td><td class="c-n"><button class="nm">${esc(r.n)}</button></td><td class="c-g">${genreCell(r)}</td><td class="c-a">${esc(multi ? r.a : r.a.replace(areaMap[r.area].p + areaName(r.area), ""))}</td><td class="c-c">${r.c ? esc(r.c) + (r.rp ? `<small>${esc(r.rp)}</small>` : "") : '<span class="none">記載なし</span>'}</td><td class="r c-s">${r.sn > 1 ? r.sn : ""}</td><td class="c-t">${r.t ? `<a href="tel:${r.t}">${r.t}</a>` : '<span class="none">―</span>'}</td><td class="c-d">${ymd(r.d) || "―"}${kindTag(r)}${expired(r) ? '<span class="warn">期限切れ</span>' : ""}</td></tr>`).join("")}</tbody></table>
     <div class="pgr"><button class="btn" data-pg="-1"${page ? "" : " disabled"}>前の100件</button><span>${num(page * PER + 1)}〜${num(Math.min(rows.length, page * PER + PER))}件目</span><button class="btn" data-pg="1"${page + 1 < pages ? "" : " disabled"}>次の100件</button></div>`;
 }
 
@@ -275,7 +278,7 @@ async function mapView() {
   main.className = "v-map";
   main.innerHTML = `<div id="map" role="application" aria-label="店舗の地図"></div>
     <div class="mtop"><button class="mcond" data-filter><b id="cnt">…</b><span id="sum"></span></button></div>
-    <div class="legend"><span><i style="background:${ShopMap.COLOR.A}"></i>主力</span><span><i style="background:${ShopMap.COLOR.B}"></i>扱う</span><span><i style="background:${ShopMap.COLOR.C}"></i>少なめ</span><span class="thin"><i></i>薄色は概略位置</span></div>
+    <div class="legend"><span><i style="background:${ShopMap.COLOR.A}"></i>主力</span><span><i style="background:${ShopMap.COLOR.B}"></i>扱う</span><span><i style="background:${ShopMap.COLOR.C}"></i>少なめ</span><span class="thin"><i></i>薄い色はおおよその位置</span></div>
     <button class="here" data-here aria-label="現在地へ移動"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 3 3 10.5l7.5 3L13.500 21z"/></svg></button>
     <section class="near" id="near"><button class="grab" aria-expanded="false" id="grab"><span id="nearT">この範囲の店</span></button><ul id="nearL"></ul></section>`;
   smap?.destroy(); smap = null;
@@ -295,7 +298,7 @@ function near() {
   const v = rows.filter(r => r.la && inb(r)); $("#nearT").textContent = `この範囲の店 ${num(v.length)}件`;
   if (!$("#near").classList.contains("open") && !matchMedia("(min-width:900px)").matches) return;
   const dist = r => Math.hypot(r.la - c.lat, (r.ln - c.lng) * k);
-  $("#nearL").innerHTML = v.sort((a, b) => dist(a) - dist(b)).slice(0, 60).map(r => `<li data-id="${r.id}"><button>${fitTag(r)}<span><b>${esc(r.n)}</b><small>${esc(r.g)}　${ymd(r.d)}${r.k === "新規" ? "　新規" : ""}</small></span></button></li>`).join("") || '<li class="none">この範囲に店がありません。地図を動かすか、条件を変えてください。</li>';
+  $("#nearL").innerHTML = v.sort((a, b) => dist(a) - dist(b)).slice(0, 60).map(r => `<li data-id="${r.id}"><button>${fitTag(r)}<span><b>${esc(r.n)}</b><small><span>${esc(r.g)}</span><span>${ymd(r.d)}${r.k === "新規" ? " 新規" : ""}</span></small></span></button></li>`).join("") || '<li class="none">この範囲に店がありません。地図を動かすか、条件を変えてください。</li>';
 }
 
 async function refresh() {
@@ -329,15 +332,15 @@ async function homeView() {
       <p>自治体が公開する食品営業許可のデータを毎週集め、酒販店の新規開拓に使えるリストに整えています。</p>
       <form id="go"><label class="fld"><span>都道府県</span><select name="p"><option value="">全国</option>${prefs().map(([c, n]) => `<option value="${c}"${c === DEF.p ? " selected" : ""}>${n}</option>`).join("")}</select></label><label class="fld"><span>市区町村</span><select name="a"></select></label><button class="btn pri">リストを開く</button></form>
       <dl class="facts"><div><dt>収録店舗</dt><dd>${num(idx.total)}</dd></div><div><dt>市区町村</dt><dd>${num(idx.areas.length)}</dd></div><div><dt>電話番号あり</dt><dd>${num(idx.tel)}</dd></div><div><dt>営業者名あり</dt><dd>${num(idx.corp)}</dd></div></dl></div>
-    <figure class="jp"><div class="tiles" id="tiles"><img class="bomb" src="cocabomb.webp" alt="" width="1100" height="718">${Object.entries(GRID).map(([c, [x, y]]) => `<a href="#/list?p=${c}&per=3m" data-c="${c}" style="grid-column:${x + 1};grid-row:${y + 1}"><i></i><span>${esc((by[c]?.n || "").replace(/[都府県]$/, "") || "―")}</span></a>`).join("")}</div><figcaption id="tcap">色の高さは直近3か月の許可件数。県を選ぶとリストが開きます。</figcaption></figure></section>
-    <section class="blk"><div class="bh"><h2>データを直接集めている自治体</h2><p>${direct.length}のデータソース。更新日は公開元の実績にもとづく目安です。</p></div>
-      <div class="scr"><table class="src"><thead><tr><th>自治体</th><th>更新の目安</th><th>最新の許可日</th><th class="r">収録店舗</th><th>電話番号</th><th>営業者名</th><th>取得状況</th><th>公開元</th></tr></thead><tbody>${direct.map(s => { const c = cover(s); return `<tr><td><a href="${go(s)}">${esc(s.name)}</a></td><td>${esc(s.cycle)}</td><td class="n">${ymd(s.latest) || "―"}</td><td class="r n">${num(s.count)}</td><td class="mt">${meter(c.tel)}</td><td class="mt">${meter(c.corp)}</td><td>${s.ok ? (s.error ? '<span class="st some">一部取得</span>' : '<span class="st ok">取得済み</span>') : `<span class="st ng" title="${esc(s.error)}">前回のデータ</span>`}</td><td><a href="${esc(s.page)}" target="_blank" rel="noopener">開く</a> <small>${esc(s.license)}</small></td></tr>`; }).join("")}</tbody></table></div></section>
-    <section class="blk nat"><div class="bh"><h2>全国の補完データ</h2><p>厚生労働省の食品衛生申請等システムから、${num(idx.areas.length)}市区町村分を取り込んでいます（${ym(nat?.asof)}末時点）。電子申請のうち掲載に同意した店だけが対象です。上の自治体の店にも、業態・電話番号・法人番号をここから補っています。</p></div>
+    <figure class="jp"><div class="tiles" id="tiles"><img class="bomb" src="cocabomb.webp" alt="" width="1100" height="718">${Object.entries(GRID).map(([c, [x, y]]) => `<a href="#/list?p=${c}&per=3m" data-c="${c}" style="grid-column:${x + 1};grid-row:${y + 1}"><i></i><span${/^(01|14|30|46)$/.test(c) ? ' class="l3"' : ""}>${esc((by[c]?.n || "").replace(/[都府県]$/, "") || "―")}</span></a>`).join("")}</div><figcaption id="tcap">色の高さは、直近3か月の許可件数を表します。都道府県を選ぶとリストが開きます。</figcaption></figure></section>
+    <section class="blk"><div class="bh"><h2>データを直接集めている自治体</h2><p>${direct.length}の公開データを、自治体から直接集めています。「更新の目安」は、公開元のこれまでの更新実績から判断したものです。</p></div>
+      <div class="scr"><table class="src"><thead><tr><th>自治体</th><th>更新の目安</th><th>最新の許可日</th><th class="r">収録店舗</th><th>電話番号</th><th>営業者名</th><th>取得状況</th><th>公開元</th></tr></thead><tbody>${direct.map(s => { const c = cover(s); return `<tr><td><a href="${go(s)}">${esc(s.name.replace("(", "（").replace(")", "）"))}</a></td><td>${esc(s.cycle)}</td><td class="n">${ymd(s.latest) || "―"}</td><td class="r n">${num(s.count)}</td><td class="mt">${meter(c.tel)}</td><td class="mt">${meter(c.corp)}</td><td>${s.ok ? (s.error ? '<span class="st some">一部取得</span>' : '<span class="st ok">取得済み</span>') : `<span class="st ng" title="${esc(s.error)}">前回のデータ</span>`}</td><td><a href="${esc(s.page)}" target="_blank" rel="noopener">開く</a> <small>${esc(s.license)}</small></td></tr>`; }).join("")}</tbody></table></div></section>
+    <section class="blk nat"><div class="bh"><h2>全国の補完データ</h2><p>厚生労働省の食品衛生申請等システムから、${num(idx.areas.length)}市区町村分を取り込んでいます（${ym(nat?.asof)}末時点）。対象は、電子申請をした店のうち、掲載に同意した店だけです。上の自治体の店についても、業態・電話番号・法人番号をこのデータで補っています。</p></div>
       <div class="prefs">${prefs().map(([c, n]) => { const g = idx.areas.filter(a => a.c.startsWith(c)); return `<details><summary>${n}<span>${g.length}市区町村　${num(by[c].t)}件</span></summary><ul>${g.map(a => `<li><a href="#/list?p=${c}&a=${a.c}">${esc(a.n)}</a><span>${num(a.t)}件　${ym(a.m)}</span></li>`).join("")}</ul></details>`; }).join("")}</div></section>
-    <section class="blk two"><div><h2>更新の記録</h2><ul class="log">${idx.log.slice(0, 8).map(l => `<li><time>${ymd(l.at.slice(0, 10))}</time><span>${num(l.added)}件を追加${l.removed ? `、${num(l.removed)}件が掲載終了` : ""}${l.failed.length ? `<small>取得できず: ${esc(l.failed.join("、"))}</small>` : ""}</span></li>`).join("")}</ul></div>
-      <div><h2>データの読み方</h2><ul class="notes"><li>許可が出た店の一覧です。開店前の店や、廃業の届出がまだの店も含まれます。</li><li>「推定」と付いた業態は、店名と許可の種類から判断したものです。</li><li>系列店は、同じ法人名・法人番号の店舗をまとめています。</li><li>自治体が非公開とした項目は空欄です。個人営業者の住所は表示しません。</li><li>特定商取引法や個人情報保護法に沿ってご利用ください。</li></ul></div></section>
-    <footer class="foot"><p>出典: 各自治体および厚生労働省が公開する食品営業許可のデータを加工して作成（出典とライセンスは上の表に記載）。住所の座標は Geolonia 住所データ（CC BY 4.0）と国土地理院の住所検索を利用しています。各自治体が内容を保証するものではありません。</p></footer>`;
-  const form = $("#go"), fill = () => { const p = form.p.value; form.a.innerHTML = `<option value="">${p ? "県内すべて" : "すべて"}</option>` + idx.areas.filter(a => p && a.c.startsWith(p)).map(a => `<option value="${a.c}"${a.c === DEF.a[0] ? " selected" : ""}>${esc(a.n)}</option>`).join(""); };
+    <section class="blk two"><div><h2>更新の記録</h2><ul class="log">${idx.log.slice(0, 8).map(l => `<li><time>${ymd(l.at.slice(0, 10))}</time><span>${num(l.added)}件を追加${l.removed ? `、${num(l.removed)}件が掲載終了` : ""}${l.failed.length ? `<small>取得できなかった公開元：${esc(l.failed.join("、"))}</small>` : ""}</span></li>`).join("")}</ul></div>
+      <div><h2>データの読み方</h2><ul class="notes"><li>許可が出た店の一覧です。開店前の店や、廃業の届出がまだの店も含まれます。</li><li>「推定」と付いた業態は、公開データに記載がないため、店名と許可の種類から判断したものです。</li><li>系列店は、同じ法人名・法人番号の店舗をまとめています。</li><li>自治体が公開していない項目は空欄です。個人営業者の住所は表示しません。</li><li>特定商取引法や個人情報保護法に沿ってご利用ください。</li></ul></div></section>
+    <footer class="foot"><p>出典：各自治体および厚生労働省が公開する食品営業許可のデータを加工して作成（出典とライセンスは上の表に記載）。住所の座標は Geolonia 住所データ（CC BY 4.0）と国土地理院の住所検索を利用しています。各自治体が内容を保証するものではありません。</p></footer>`;
+  const form = $("#go"), fill = () => { const p = form.p.value; form.a.innerHTML = `<option value="">${p ? within(p) : "すべて"}</option>` + idx.areas.filter(a => p && a.c.startsWith(p)).map(a => `<option value="${a.c}"${a.c === DEF.a[0] ? " selected" : ""}>${esc(a.n)}</option>`).join(""); };
   form.p.onchange = fill; fill();
   form.onsubmit = e => { e.preventDefault(); location.hash = `#/list?p=${form.p.value}${form.a.value ? `&a=${form.a.value}` : ""}`; };
   const cnt = {}; idx.areas.forEach(a => { const c = a.c.slice(0, 2); cnt[c] = (cnt[c] || 0) + a.r3; });

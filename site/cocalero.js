@@ -80,10 +80,10 @@ async function menu() {
     const w = q.value.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
     const v = items.filter(x => w.every(k => [x.brand, x.name, x.size, x.jan, x.kokubu, x.kakuyasu].join(" ").toLowerCase().includes(k)));
     const groups = []; v.forEach(x => { const k = x.brand === "コカレロ" ? `コカレロ ${x.name}` : x.brand; let g = groups.find(g => g.k === k); if (!g) groups.push(g = { k, tone: TONE[x.name] || "etc", r: [] }); g.r.push(x); });
-    box.innerHTML = groups.length ? `<table class="pt"><thead><tr><th>品名</th><th class="r">容量</th><th class="r">小売単価</th><th class="r">入数</th><th>JANコード</th><th>国分コード</th><th>カクヤスコード</th></tr></thead>${groups.map(g => `<tbody class="t-${g.tone}"><tr class="gh"><th colspan="7" scope="rowgroup">${esc(g.k)}</th></tr>${g.r.map(x => `<tr><th scope="row">${esc(x.name)}</th><td class="sz">${esc(x.size.replace("ml", ""))}<small>ml</small></td><td class="yen">¥${x.price.toLocaleString("ja-JP")}</td><td class="pk">${x.pack}<small>本</small></td>${code(x.jan, "JAN")}${code(x.kokubu, "国分")}${code(x.kakuyasu, "カクヤス")}</tr>`).join("")}</tbody>`).join("")}</table>` : '<p class="none nohit">一致する商品がありません。別の言葉で試してください。</p>';
+    box.innerHTML = groups.length ? `<table class="pt"><thead><tr><th>品名</th><th class="r">容量</th><th class="r">小売単価</th><th class="r">入数</th><th>JANコード</th><th>国分コード</th><th>カクヤスコード</th></tr></thead>${groups.map(g => `<tbody class="t-${g.tone}"><tr class="gh"><th colspan="7" scope="rowgroup">${esc(g.k)}</th></tr>${g.r.map(x => `<tr><th scope="row">${esc(x.name)}</th><td class="sz">${esc(x.size.replace("ml", ""))}<small>ml</small></td><td class="yen">¥${x.price.toLocaleString("ja-JP")}</td><td class="pk">${x.pack}<small>本</small></td>${code(x.jan, "JAN")}${code(x.kokubu, "国分")}${code(x.kakuyasu, "カクヤス")}</tr>`).join("")}</tbody>`).join("")}</table>` : '<p class="none nohit">一致する商品がありません。品名やコードの一部だけで探してみてください。</p>';
   };
   q.oninput = draw; draw();
-  box.onclick = async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); Cocalero.toast(`${b.dataset.copy} をコピーしました`); } catch { Cocalero.toast("コピーできませんでした"); } };
+  box.onclick = async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); Cocalero.toast(`${b.dataset.copy} をコピーしました`); } catch { Cocalero.toast("コピーできませんでした。番号を長押しして選択してください。"); } };
 }
 
 /* ---------- 備品協賛依頼 ---------- */

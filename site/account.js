@@ -59,15 +59,16 @@ function onSubmit(form, run) {
 }
 const MSG = '<p class="msg" role="alert"></p>';
 const prefs = () => [...new Map(idx.areas.map(a => [a.c.slice(0, 2), a.p]))];
-const areaText = (p, list) => list?.length ? list.map(c => areaMap[c]?.n || c).join("、") : p ? `${prefs().find(x => x[0] === p)?.[1] || ""}内すべて` : "未設定";
+const within = p => ({ "01": "道内", 13: "都内", 26: "府内", 27: "府内" }[p] || "県内") + "すべて";
+const areaText = (p, list) => list?.length ? list.map(c => areaMap[c]?.n || c).join("、") : p ? `${prefs().find(x => x[0] === p)?.[1] || ""}全域` : "未設定";
 // 担当エリアの入力欄。get() が選択中の { pref, areas } を返す
 function areaPicker(box, pref, areas) {
   let p = pref || "", a = [...(areas || [])];
-  const label = () => a.length > 1 ? `${a.length}地域を選択中` : a.length ? esc(areaMap[a[0]]?.n) : "県内すべて";
-  const chips = () => { $(".chips", box).innerHTML = a.map(c => `<button type="button" class="chip" data-del="${c}">${esc(areaMap[c]?.n)}<i aria-label="を外す">×</i></button>`).join(""); $(".msv", box).innerHTML = label(); $$("[name=area]", box).forEach(x => x.checked = a.includes(x.value)); $("[name=areaall]", box).checked = !a.length; };
+  const label = () => a.length > 1 ? `${a.length}地域を選択中` : a.length ? esc(areaMap[a[0]]?.n) : within(p);
+  const chips = () => { $(".chips", box).innerHTML = a.map(c => `<button type="button" class="chip" data-del="${c}" aria-label="${esc(areaMap[c]?.n)}を外す">${esc(areaMap[c]?.n)}<i aria-hidden="true">×</i></button>`).join(""); $(".msv", box).innerHTML = label(); $$("[name=area]", box).forEach(x => x.checked = a.includes(x.value)); $("[name=areaall]", box).checked = !a.length; };
   const draw = () => {
     box.innerHTML = `<label class="fld"><span>都道府県</span><select name="pref"><option value="">あとで設定する</option>${prefs().map(([c, n]) => `<option value="${c}"${c === p ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>${p ? `<div class="fld"><span>市区町村（複数選択できます）</span><details class="ms"><summary><span class="vh">市区町村</span><b class="msv"></b></summary><div class="ms-p">
-      <input type="search" data-msq placeholder="市区町村名で探す" aria-label="市区町村名で探す"><div class="ms-l"><label class="ms-all"><input type="checkbox" name="areaall">県内すべて</label>${idx.areas.filter(x => x.c.startsWith(p)).map(x => `<label data-n="${esc(x.n)}"><input type="checkbox" name="area" value="${x.c}"><span>${esc(x.n)}</span></label>`).join("")}</div>
+      <input type="search" data-msq placeholder="市区町村名で探す" aria-label="市区町村名で探す"><div class="ms-l"><label class="ms-all"><input type="checkbox" name="areaall">${within(p)}</label>${idx.areas.filter(x => x.c.startsWith(p)).map(x => `<label data-n="${esc(x.n)}"><input type="checkbox" name="area" value="${x.c}"><span>${esc(x.n)}</span></label>`).join("")}</div>
       <button type="button" class="btn pri wide" data-msx>選択を終える</button></div></details></div><div class="chips"></div>` : ""}`;
     if (p) chips();
     box.dispatchEvent(new CustomEvent("area", { detail: !!p }));
@@ -79,9 +80,9 @@ function areaPicker(box, pref, areas) {
   draw();
   return () => ({ pref: p, areas: a.slice(0, 200) });
 }
-const checks = (v, signup) => `<label class="ck2"><input type="checkbox" name="notify"${v.notify ? " checked" : ""}><span>設定した担当エリアのデータが更新されたらメールを受け取る<small>配信は準備中です。始まりしだい、この設定にそってお送りします。</small></span></label>
+const checks = (v, signup) => `<label class="ck2"><input type="checkbox" name="notify"${v.notify ? " checked" : ""}><span>設定した担当エリアのデータが更新されたらメールを受け取る<small>現在、配信の準備中です。配信が始まったら、チェックを入れた方にお送りします。</small></span></label>
   <label class="ck2"><input type="checkbox" name="sponsor"${v.sponsor ? " checked" : ""}><span>このサービスのスポンサー「コカレロ」から新商品などの最新情報を受け取る${signup ? "<em>必須</em>" : ""}</span></label>`;
-const PURPOSE = () => `<p class="fine">${CFG.operator ? `運営者: ${esc(CFG.operator)}。` : ""}メールアドレスと、担当エリア・利用回数・ダウンロード回数は、ログイン、利用状況の把握、選んだお知らせの配信に使います。お知らせの停止と退会は、登録後に「設定」からいつでもできます。</p>`;
+const PURPOSE = () => `<p class="fine">${CFG.operator ? `運営者：${esc(CFG.operator)}。` : ""}メールアドレスと、担当エリア・利用回数・ダウンロード回数は、ログイン、利用状況の把握、選んだお知らせの配信に使います。お知らせの停止と退会は、登録後に「設定」からいつでもできます。</p>`;
 
 /* ---------- 入口の画面 ---------- */
 function gateView(title, lead, body) {
@@ -177,7 +178,7 @@ function setupView() {
   gateView("担当エリアを選んでください", "選んだエリアが、リストと地図を開いたときの最初の条件になります。あとから「設定」で変えられます。", `<form novalidate><div class="abox"></div><div class="cks">${checks({}, true)}</div>${MSG}<button class="btn pri wide" type="submit">登録を完了する</button></form>${PURPOSE()}`);
   const form = $("form", main), get = bindArea(form, "", []);
   onSubmit(form, async d => {
-    if (!d.get("sponsor")) fail("「コカレロ」からの最新情報の受け取りにチェックを入れると、登録を完了できます。");
+    if (!d.get("sponsor")) fail("登録を完了するには、「コカレロ」の最新情報の受け取りにチェックを入れてください。");
     const p = { email: auth.currentUser.email.toLowerCase(), ...get(), notify: !!d.get("notify"), sponsor: true, visits: 1, downloads: 0, blocked: false };
     await limit(FB.setDoc(me(), { ...p, createdAt: FB.serverTimestamp(), lastAt: FB.serverTimestamp() }), 20000);
     store.set(SEEN, Date.now()); done(p);
@@ -269,11 +270,11 @@ async function start(index) {
 function settingsView(toast, saved) {
   main.className = "";
   main.innerHTML = `<section class="acct"><h1>設定</h1><form novalidate>
-      <h2>担当エリア</h2><p>リストと地図を開いたときの最初の条件になります。未設定のときは東京都港区を表示します。</p><div class="abox"></div>
+      <h2>担当エリア</h2><p>リストと地図を開いたときの最初の条件になります。未設定の場合は、東京都港区を表示します。</p><div class="abox"></div>
       <h2>お知らせメール</h2><div class="cks">${checks(profile)}</div>${MSG}<button class="btn pri" type="submit">変更を保存</button></form>
     ${admin ? `<section><h2>管理者</h2><p>登録した人と利用回数を確認できます。</p><a class="btn" href="#/users">利用者の一覧を開く</a></section>` : ""}
     <section><h2>アカウント</h2><p>${esc(profile.email)}</p><div class="acts2"><button type="button" class="btn" data-pass>パスワードを変更</button><button type="button" class="btn" data-out>ログアウト</button><button type="button" class="lk" data-quit>退会する</button></div>
-      <form class="quit" novalidate hidden><p>登録情報をすべて削除します。元には戻せません。確認のためパスワードを入力してください。</p><input type="hidden" autocomplete="username" value="${esc(profile.email)}"><label class="fld"><span>パスワード</span><input type="password" name="pass" autocomplete="current-password"></label>${MSG}<button class="btn" type="submit">登録情報を削除して退会</button></form></section></section>`;
+      <form class="quit" novalidate hidden><p>登録情報をすべて削除します。削除すると元に戻せません。確認のため、パスワードを入力してください。</p><input type="hidden" autocomplete="username" value="${esc(profile.email)}"><label class="fld"><span>パスワード</span><input type="password" name="pass" autocomplete="current-password"></label>${MSG}<button class="btn" type="submit">登録情報を削除して退会</button></form></section></section>`;
   const form = $("form", main), get = bindArea(form, profile.pref, profile.areas), quit = $(".quit", main);
   onSubmit(form, async d => { const v = { ...get(), notify: !!d.get("notify"), sponsor: !!d.get("sponsor") }; await limit(FB.updateDoc(me(), v), 20000); remember({ ...profile, ...v }); saved(); toast("設定を保存しました"); });
   $("[data-out]").onclick = logout;
