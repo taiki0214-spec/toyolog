@@ -7,5 +7,7 @@ window.TOYOLOG_ACCOUNT = {
     projectId: "toyolog-ad3f8",
     appId: "1:537109541844:web:43e42b170d07b841ab1c41",
   },
+  // 認証番号メールの送信プログラム（mail/Code.gs）の URL。null の間は Firebase の確認メール（リンク）を使う。
+  mailer: null,
   operator: "イントレピッド・スピリッツ・ジャパン株式会社",
 };

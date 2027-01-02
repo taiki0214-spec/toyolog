@@ -21,6 +21,13 @@ const ERR = {
   "auth/too-many-requests": "短い間に操作が続いたため、一時的に止まっています。数分たってからもう一度お試しください。",
   "auth/network-request-failed": "通信できませんでした。電波の状態を確認して、もう一度お試しください。",
 };
+// 認証番号メールの送信プログラム（mail/Code.gs）からの返事
+const MAIL_ERR = {
+  code: "認証番号が違います。メールに届いた6桁の数字を確認してください。", expired: "この認証番号は使えなくなりました。「認証番号をもう一度送る」を押して、新しい番号を受け取ってください。",
+  wait: "続けて送ることはできません。1分ほどたってからもう一度お試しください。", many: "送信の回数が上限に達しました。6時間ほどたってからもう一度お試しください。",
+  quota: "本日送れるメールの上限に達しました。明日もう一度お試しください。", busy: "混み合っています。少し待ってからもう一度お試しください。",
+  domain: "このメールアドレスには送れません。利用を許可された会社のメールアドレスを入力してください。", pass: "パスワードは英字と数字を混ぜた8文字以上にしてください。", login: "ログインの確認ができませんでした。ページを読み込み直してください。",
+};
 const errText = e => e.say || ERR[e.code] || `うまくいきませんでした。時間をおいてもう一度お試しください。（${e.code || e.message}）`;
 const fail = say => { throw Object.assign(new Error(say), { say }); };
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -28,6 +35,16 @@ const isAdminMail = async m => await sha("toyolog:" + m.toLowerCase()) === ADMIN
 const me = () => FB.doc(db, "users", auth.currentUser.uid);
 const goodPass = p => p.length >= 8 && /[A-Za-z]/.test(p) && /\d/.test(p);
 const limit = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(Object.assign(new Error("timeout"), { code: "auth/network-request-failed" })), ms))]);
+
+// 認証番号を送る・照合する。本文を text/plain で送ると、事前確認の通信なしで Apps Script に届く
+async function mailer(q) {
+  if (q.kind === "verify") q.idToken = await auth.currentUser.getIdToken();
+  let r;
+  try { r = await limit(fetch(CFG.mailer, { method: "POST", body: JSON.stringify(q) }).then(x => x.json()), 30000); }
+  catch { throw Object.assign(new Error("mailer"), { code: "auth/network-request-failed" }); }
+  if (r.error) fail(MAIL_ERR[r.error] || "うまくいきませんでした。時間をおいてもう一度お試しください。");
+  return r;
+}
 
 /* ---------- 共通の部品 ---------- */
 // フォーム送信中はボタンを止め、失敗はフォーム内に表示する
@@ -77,7 +94,7 @@ function signupView(mail = "") {
     <label class="fld"><span>会社のメールアドレス</span><input type="email" name="email" autocomplete="username" inputmode="email" value="${esc(mail)}" placeholder="name@company.co.jp"></label>
     <label class="fld"><span>パスワード（英字と数字を混ぜて8文字以上）</span><input type="password" name="pass" autocomplete="new-password"></label>
     <label class="ck2"><input type="checkbox" data-eye><span>パスワードを表示する</span></label>${MSG}
-    <button class="btn pri wide" type="submit">確認メールを送る</button></form>${PURPOSE()}<p class="gsw">登録がお済みの方は<button type="button" class="lk" data-login>ログイン</button></p>`);
+    <button class="btn pri wide" type="submit">${CFG.mailer ? "認証番号を送る" : "確認メールを送る"}</button></form>${PURPOSE()}<p class="gsw">登録がお済みの方は<button type="button" class="lk" data-login>ログイン</button></p>`);
   eye(); $("[data-login]").onclick = () => loginView($("[name=email]").value);
   onSubmit($("form", main), async d => {
     const mail = d.get("email").trim().toLowerCase(), pass = d.get("pass");
@@ -85,8 +102,8 @@ function signupView(mail = "") {
     if (!ALLOWED.includes(mail.split("@")[1]) && !await isAdminMail(mail)) fail("このメールアドレスでは登録できません。利用を許可された会社のメールアドレスを入力してください。");
     if (!goodPass(pass)) fail("パスワードは英字と数字を混ぜた8文字以上にしてください。");
     await FB.createUserWithEmailAndPassword(auth, mail, pass);
-    let sent = true; try { await sendMail(); } catch { sent = false; }
-    verifyView(sent);
+    let sent = true, why = ""; try { await sendMail(); } catch (x) { sent = false; why = x.say || ""; }
+    verifyView(sent, why);
   });
 }
 function loginView(mail = "", lead = "") {
@@ -98,11 +115,11 @@ function loginView(mail = "", lead = "") {
   eye(); $("[data-signup]").onclick = () => signupView($("[name=email]").value); $("[data-reset]").onclick = () => resetView($("[name=email]").value);
   onSubmit($("form", main), async d => { const m = d.get("email").trim(); if (!m || !d.get("pass")) fail("メールアドレスとパスワードを入力してください。"); await FB.signInWithEmailAndPassword(auth, m, d.get("pass")); await step(); });
 }
-function resetView(mail = "", lead = "登録したメールアドレスに、再設定用のリンクを送ります。") {
-  gateView("パスワードの再設定", lead, `<form novalidate><label class="fld"><span>メールアドレス</span><input type="email" name="email" autocomplete="username" inputmode="email" value="${esc(mail)}"></label>${MSG}<button class="btn pri wide" type="submit">再設定のメールを送る</button></form><p class="gsw"><button type="button" class="lk" data-login>ログインに戻る</button></p>`);
+function resetView(mail = "", lead = `登録したメールアドレスに、${CFG.mailer ? "認証番号" : "再設定用のリンク"}を送ります。`) {
+  gateView("パスワードの再設定", lead, `<form novalidate><label class="fld"><span>メールアドレス</span><input type="email" name="email" autocomplete="username" inputmode="email" value="${esc(mail)}"></label>${MSG}<button class="btn pri wide" type="submit">${CFG.mailer ? "認証番号を送る" : "再設定のメールを送る"}</button></form><p class="gsw"><button type="button" class="lk" data-login>ログインに戻る</button></p>`);
   $("[data-login]").onclick = () => loginView($("[name=email]")?.value || mail);
   onSubmit($("form", main), async d => {
-    const m = d.get("email").trim(); await resetMail(m);
+    const m = d.get("email").trim(); await resetMail(m); if (CFG.mailer) return resetCodeView(m);
     gateView("メールを送りました", `<b>${esc(m)}</b> が登録されていれば、再設定のメールが届きます。新しいパスワードを決めたら、ログインしてください。`, `<button type="button" class="btn pri wide" data-login>ログインへ</button>`);
     $("[data-login]").onclick = () => loginView(m);
   });
@@ -111,9 +128,38 @@ const eye = () => $("[data-eye]").onchange = e => $("[name=pass]").type = e.targ
 // メールのリンクから戻ってきたことを from で受け取り、別のブラウザで開いたときもログインへ案内する
 const back = from => ({ url: `${location.origin}${location.pathname}?from=${from}` });
 const FROM = { verify: "メールアドレスを確認しました。ログインすると、担当エリアの登録に進みます。", reset: "新しいパスワードでログインしてください。" };
-const sendMail = () => FB.sendEmailVerification(auth.currentUser, back("verify"));
-const resetMail = m => FB.sendPasswordResetEmail(auth, m, back("reset"));
-function verifyView(sent) {
+const sendMail = () => CFG.mailer ? mailer({ do: "send", kind: "verify" }) : FB.sendEmailVerification(auth.currentUser, back("verify"));
+const resetMail = m => CFG.mailer ? mailer({ do: "send", kind: "reset", email: m }) : FB.sendPasswordResetEmail(auth, m, back("reset"));
+const CODE = `<label class="fld"><span>認証番号（6桁）</span><input type="text" name="code" class="code" autocomplete="one-time-code" inputmode="numeric" maxlength="12"></label>`;
+const SPAM = '<p class="spam"><b>届かないときは、迷惑メールのフォルダを確認してください。</b>届くまで1分ほどかかることがあります。</p>';
+const readCode = d => { const c = d.get("code").normalize("NFKC").replace(/\D/g, ""); if (c.length !== 6) fail("メールに届いた6桁の認証番号を入力してください。"); return c; };
+function resend(run) {
+  const msg = $(".msg", main);
+  $("[data-again]").onclick = async e => { const b = e.target; b.disabled = true; msg.textContent = ""; try { await run(); msg.textContent = "新しい番号を送りました。前の番号は使えません。"; } catch (x) { msg.textContent = errText(x); } finally { setTimeout(() => b.disabled = false, 30000); } };
+}
+function codeView(sent, why) {
+  gateView("認証番号を入力してください", `<b>${esc(auth.currentUser.email)}</b> に届いた6桁の番号を入力してください。番号は10分間有効です。`, `<form novalidate>${CODE}${MSG}<button class="btn pri wide" type="submit">登録を続ける</button></form>
+    ${SPAM}<p class="gsw"><button type="button" class="lk" data-again>認証番号をもう一度送る</button></p><p class="gsw"><button type="button" class="lk" data-out>別のメールアドレスでやり直す</button></p>`);
+  if (sent === false) $(".msg", main).textContent = why || "認証番号を送れませんでした。「認証番号をもう一度送る」を押してください。"; else $("[name=code]").focus();
+  onSubmit($("form", main), async d => { await mailer({ do: "check", kind: "verify", code: readCode(d) }); await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); await step(); });
+  resend(sendMail); $("[data-out]").onclick = async () => { await FB.signOut(auth); signupView(); };
+}
+// 設定画面から開いたときは、終わったあと設定に戻る
+function resetCodeView(mail) {
+  const inside = !!profile;
+  gateView("新しいパスワードを決めてください", `<b>${esc(mail)}</b> ${inside ? "に届いた" : "が登録されていれば、6桁の番号が届きます。その"}番号と、新しいパスワードを入力してください。番号は10分間有効です。`, `<form novalidate><input type="email" name="email" autocomplete="username" value="${esc(mail)}" hidden>${CODE}
+    <label class="fld"><span>新しいパスワード（英字と数字を混ぜて8文字以上）</span><input type="password" name="pass" autocomplete="new-password"></label>
+    <label class="ck2"><input type="checkbox" data-eye><span>パスワードを表示する</span></label>${MSG}<button class="btn pri wide" type="submit">パスワードを変更</button></form>
+    ${SPAM}<p class="gsw"><button type="button" class="lk" data-again>認証番号をもう一度送る</button></p><p class="gsw"><button type="button" class="lk" data-login>${inside ? "設定" : "ログイン"}に戻る</button></p>`);
+  eye(); $("[name=code]").focus(); resend(() => resetMail(mail)); $("[data-login]").onclick = () => inside ? location.reload() : loginView(mail);
+  onSubmit($("form", main), async d => {
+    const code = readCode(d), pass = d.get("pass"); if (!goodPass(pass)) fail(MAIL_ERR.pass);
+    await mailer({ do: "check", kind: "reset", email: mail, code, pass });
+    await FB.signInWithEmailAndPassword(auth, mail, pass); if (inside) location.reload(); else await step();
+  });
+}
+function verifyView(sent, why) {
+  if (CFG.mailer) return codeView(sent, why);
   gateView("メールを確認してください", `<b>${esc(auth.currentUser.email)}</b> に確認メールを送りました。メール内のリンクを開くと、登録を続けられます。`, `<form>${MSG}<button class="btn pri wide" type="submit">リンクを開きました</button></form>
     <p class="spam"><b>届かないときは、迷惑メールのフォルダを確認してください。</b>自動送信のため、迷惑メールに入ることがあります。</p><p class="gsw"><button type="button" class="lk" data-again>確認メールをもう一度送る</button></p><p class="gsw"><button type="button" class="lk" data-out>別のメールアドレスでやり直す</button></p>`);
   const form = $("form", main), msg = $(".msg", form), live = () => form.isConnected;
@@ -231,7 +277,7 @@ function settingsView(toast, saved) {
   const form = $("form", main), get = bindArea(form, profile.pref, profile.areas), quit = $(".quit", main);
   onSubmit(form, async d => { const v = { ...get(), notify: !!d.get("notify"), sponsor: !!d.get("sponsor") }; await limit(FB.updateDoc(me(), v), 20000); remember({ ...profile, ...v }); saved(); toast("設定を保存しました"); });
   $("[data-out]").onclick = logout;
-  $("[data-pass]").onclick = async e => { e.target.disabled = true; try { await resetMail(profile.email); toast("パスワード変更用のリンクをメールで送りました"); } catch (x) { toast(errText(x)); e.target.disabled = false; } };
+  $("[data-pass]").onclick = async e => { e.target.disabled = true; try { await resetMail(profile.email); if (CFG.mailer) return resetCodeView(profile.email); toast("パスワード変更用のリンクをメールで送りました"); } catch (x) { toast(errText(x)); e.target.disabled = false; } };
   $("[data-quit]").onclick = () => { quit.hidden = !quit.hidden; if (!quit.hidden) $("[name=pass]", quit).focus(); };
   onSubmit(quit, async d => { if (!d.get("pass")) fail("パスワードを入力してください。"); await FB.reauthenticateWithCredential(auth.currentUser, FB.EmailAuthProvider.credential(auth.currentUser.email, d.get("pass"))); await FB.deleteDoc(me()); await FB.deleteUser(auth.currentUser); store.del(KNOWN); await logout(); });
 }

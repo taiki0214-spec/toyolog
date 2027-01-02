@@ -72,8 +72,10 @@ python collector/collect.py --out dist/data --only minato,nagoya --geocode 0
 
 - 会員情報は Firebase（Authentication と Firestore）に保存します。`site/account-config.js` の `firebase` に値を入れると有効になり、`null` に戻すとログインなしの公開に戻ります。
 - 権限は `firebase/firestore.rules` で決めています。変更したら Firebase コンソールの Firestore Database のルールに貼り付けて公開してください。
-- 登録できる会社のドメインの一覧と管理者の照合値は、`site/account.js` とルールの両方にあります。片方だけ変えると `tests/test_account.py` が失敗します。
+- 登録できる会社のドメインの一覧と管理者の照合値は、`site/account.js`・ルール・`mail/Code.gs` の3か所にあります。一部だけ変えると `tests/test_account.py` が失敗します。
 - 管理者の照合値は `printf 'toyolog:%s' '小文字のメールアドレス' | sha256sum` で作ります。
 - データのファイル自体は公開されています。ログインは画面の入口で止めるもので、情報を秘匿する仕組みではありません。
 - 確認メールと再設定メールのリンクは、Firebase のテンプレートの「アクション URL」を `https://toyolog.github.io/` にするとサイトで直接受けます（`site/account.js` の `fromMail`）。
+- 登録とパスワード再設定の認証番号は、`toyolog.info@gmail.com` の Google Apps Script から送ります（`mail/Code.gs`）。このアカウントには Firebase プロジェクトの編集者以上の権限が必要です。`mail/` の2ファイルを貼り付けて `setup` を実行し、ウェブアプリ（実行ユーザー: 自分、アクセス: 全員）としてデプロイした URL を `site/account-config.js` の `mailer` に入れます。`null` に戻すと Firebase の確認メール（リンク）に戻ります。送信は1日100通までです。
+- コードを直したら、Apps Script の「デプロイを管理」で新しいバージョンにしてください。URL は変わりません。
 - `site/vendor/firebase.js` は Firebase JS SDK 13.5.1 から使う関数だけをまとめたものです。
