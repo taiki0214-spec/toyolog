@@ -41,7 +41,7 @@ function proposal() {
   main.innerHTML = `<div class="ch stick">${logo("black")}<h1>提案書</h1>
       <label class="jump"><span class="vh">目次</span><select id="jump">${TOC.map((t, i) => `<option value="${i}">${i ? i + ". " : ""}${t}</option>`).join("")}</select></label>
       <a class="btn go" href="${PDF.href}" download="${PDF.name}">${DL}<span>PDFを<wbr>ダウンロード</span></a></div>
-    <div class="pv"><nav class="toc" aria-label="提案書の目次"><h2>目次</h2><ol>${TOC.map((t, i) => `<li><button data-p="${i}"><i>${i || ""}</i>${t}</button></li>`).join("")}</ol></nav>
+    <div class="pv"><nav class="toc" aria-label="提案書の目次"><h2>目次</h2><ol>${TOC.map((t, i) => `<li><button data-p="${i}"><i>${i || ""}</i><span>${t.replace("POPの", "POPの<br>")}</span></button></li>`).join("")}</ol></nav>
       <div class="pgs">${TOC.map((t, i) => { const n = String(i).padStart(2, "0"); return `<a id="p${i}" data-i="${i}" href="${B}proposal/${n}.webp" target="_blank" rel="noopener" aria-label="${t}を拡大"><img src="${B}proposal/${n}.webp" alt="提案書 ${i ? i + "ページ " : ""}${t}" width="1920" height="1080"${i > 1 ? ' loading="lazy"' : ""}></a>`; }).join("")}</div></div>`;
   const jump = $("#jump"), go = i => $("#p" + i).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
   const mark = i => { jump.value = i; $$(".toc button").forEach((b, k) => k === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")); };
