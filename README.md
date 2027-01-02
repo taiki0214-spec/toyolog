@@ -75,4 +75,5 @@ python collector/collect.py --out dist/data --only minato,nagoya --geocode 0
 - 登録できる会社のドメインの一覧と管理者の照合値は、`site/account.js` とルールの両方にあります。片方だけ変えると `tests/test_account.py` が失敗します。
 - 管理者の照合値は `printf 'toyolog:%s' '小文字のメールアドレス' | sha256sum` で作ります。
 - データのファイル自体は公開されています。ログインは画面の入口で止めるもので、情報を秘匿する仕組みではありません。
+- 確認メールと再設定メールのリンクは、Firebase のテンプレートの「アクション URL」を `https://toyolog.github.io/` にするとサイトで直接受けます（`site/account.js` の `fromMail`）。
 - `site/vendor/firebase.js` は Firebase JS SDK 13.5.1 から使う関数だけをまとめたものです。

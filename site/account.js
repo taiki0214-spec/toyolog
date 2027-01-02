@@ -17,6 +17,7 @@ const ERR = {
   "auth/invalid-credential": "メールアドレスかパスワードが違います。", "auth/wrong-password": "パスワードが違います。", "auth/user-not-found": "メールアドレスかパスワードが違います。",
   "auth/invalid-email": "メールアドレスの形式を確認してください。", "auth/missing-email": "メールアドレスを入力してください。",
   "auth/weak-password": "パスワードは英字と数字を混ぜた8文字以上にしてください。", "auth/password-does-not-meet-requirements": "パスワードは英字と数字を混ぜた8文字以上にしてください。",
+  "auth/invalid-action-code": "このリンクは使用済みか、期限が切れています。もう一度メールを送ってください。", "auth/expired-action-code": "このリンクは期限が切れています。もう一度メールを送ってください。",
   "auth/too-many-requests": "短い間に操作が続いたため、一時的に止まっています。数分たってからもう一度お試しください。",
   "auth/network-request-failed": "通信できませんでした。電波の状態を確認して、もう一度お試しください。",
 };
@@ -97,8 +98,8 @@ function loginView(mail = "", lead = "") {
   eye(); $("[data-signup]").onclick = () => signupView($("[name=email]").value); $("[data-reset]").onclick = () => resetView($("[name=email]").value);
   onSubmit($("form", main), async d => { const m = d.get("email").trim(); if (!m || !d.get("pass")) fail("メールアドレスとパスワードを入力してください。"); await FB.signInWithEmailAndPassword(auth, m, d.get("pass")); await step(); });
 }
-function resetView(mail = "") {
-  gateView("パスワードの再設定", "登録したメールアドレスに、再設定用のリンクを送ります。", `<form novalidate><label class="fld"><span>メールアドレス</span><input type="email" name="email" autocomplete="username" inputmode="email" value="${esc(mail)}"></label>${MSG}<button class="btn pri wide" type="submit">再設定のメールを送る</button></form><p class="gsw"><button type="button" class="lk" data-login>ログインに戻る</button></p>`);
+function resetView(mail = "", lead = "登録したメールアドレスに、再設定用のリンクを送ります。") {
+  gateView("パスワードの再設定", lead, `<form novalidate><label class="fld"><span>メールアドレス</span><input type="email" name="email" autocomplete="username" inputmode="email" value="${esc(mail)}"></label>${MSG}<button class="btn pri wide" type="submit">再設定のメールを送る</button></form><p class="gsw"><button type="button" class="lk" data-login>ログインに戻る</button></p>`);
   $("[data-login]").onclick = () => loginView($("[name=email]")?.value || mail);
   onSubmit($("form", main), async d => {
     const m = d.get("email").trim(); await resetMail(m);
@@ -146,6 +147,35 @@ const stopView = (t, l) => { gateView(t, l, `<button type="button" class="btn wi
 
 const stopLoad = () => { gateView("読み込めませんでした", "通信状態を確認して、もう一度読み込んでください。", `<button type="button" class="btn pri wide" data-re>もう一度読み込む</button>`); $("[data-re]").onclick = () => location.reload(); };
 
+/* ---------- メールのリンクの受け口 ---------- */
+// Firebase のテンプレートの「アクション URL」をこのサイトにすると、?mode=…&oobCode=… の形で開かれる
+async function fromMail(q) {
+  const mode = q.get("mode"), code = q.get("oobCode");
+  if (!["verifyEmail", "resetPassword"].includes(mode)) { location.replace(`https://${CFG.firebase.authDomain}/__/auth/action?${q}`); return; }
+  history.replaceState(null, "", location.pathname + location.hash);
+  if (mode === "resetPassword") {
+    try { newPassView(await limit(FB.verifyPasswordResetCode(auth, code), 15000), code); }
+    catch (e) { resetView("", e.code === "auth/network-request-failed" ? errText(e) : "このリンクは使用済みか、期限が切れています。もう一度メールを送ってください。"); }
+    return;
+  }
+  let lead = FROM.verify;
+  try { await limit(FB.applyActionCode(auth, code), 15000); }
+  catch (e) { lead = e.code === "auth/network-request-failed" ? errText(e) : "このリンクは使用済みか、期限が切れています。ログインすると続きから進めます。"; }
+  if (!auth.currentUser) return loginView("", lead);
+  await auth.currentUser.reload().catch(() => {}); // 会社のメール検査がリンクを先に開いた場合も、確認済みなら先へ進む
+  return step();
+}
+function newPassView(mail, code) {
+  gateView("新しいパスワードを決めてください", `<b>${esc(mail)}</b> のパスワードを変更します。`, `<form novalidate><input type="email" name="email" autocomplete="username" value="${esc(mail)}" hidden>
+    <label class="fld"><span>新しいパスワード（英字と数字を混ぜて8文字以上）</span><input type="password" name="pass" autocomplete="new-password"></label>
+    <label class="ck2"><input type="checkbox" data-eye><span>パスワードを表示する</span></label>${MSG}<button class="btn pri wide" type="submit">パスワードを変更</button></form>`);
+  eye();
+  onSubmit($("form", main), async d => {
+    const pass = d.get("pass"); if (!goodPass(pass)) fail("パスワードは英字と数字を混ぜた8文字以上にしてください。");
+    await FB.confirmPasswordReset(auth, code, pass); await FB.signInWithEmailAndPassword(auth, mail, pass); await step();
+  });
+}
+
 /* ---------- 進行 ---------- */
 // ログイン状態に合わせて次の画面を出し、条件がそろえばサイト本体へ進む
 async function step() {
@@ -186,7 +216,7 @@ async function start(index) {
   const app = FB.initializeApp(CFG.firebase);
   auth = FB.initializeAuth(app, { persistence: [FB.indexedDBLocalPersistence, FB.browserLocalPersistence] }); auth.languageCode = "ja"; db = FB.getFirestore(app);
   if (CFG.emulator) { FB.connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true }); FB.connectFirestoreEmulator(db, "127.0.0.1", 8080); }
-  return new Promise(r => { enter = r; auth.authStateReady().then(step); });
+  return new Promise(r => { enter = r; const q = new URLSearchParams(location.search); auth.authStateReady().then(() => q.get("mode") && q.get("oobCode") ? fromMail(q) : step()); });
 }
 
 /* ---------- 設定 ---------- */
